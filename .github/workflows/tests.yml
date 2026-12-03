@@ -11,14 +11,19 @@ permissions:
 jobs:
   stdlib:
     # Building and checking a scene needs nothing but Python. The renderer tests skip here.
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.11", "3.13"]
+        os: [ubuntu-latest]
+        python: ["3.11", "3.13", "3.14"]
+        include:
+          # the newest runner image no longer offers 3.9, the oldest version supported here
+          - os: ubuntu-24.04
+            python: "3.9"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: Tests, standard library only
@@ -31,8 +36,8 @@ jobs:
     # outside the checkout.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m pip install .
@@ -50,8 +55,8 @@ jobs:
     env:
       CELLSCENE_REQUIRE_RENDERERS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Renderers

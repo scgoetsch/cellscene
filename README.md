@@ -1,5 +1,7 @@
 # cellscene
 
+[![tests](https://github.com/scgoetsch/cellscene/actions/workflows/tests.yml/badge.svg)](https://github.com/scgoetsch/cellscene/actions/workflows/tests.yml)
+
 Describe a cell-biology schematic as objects placed by rule, and get a layered SVG that opens in
 a drawing program with every lipid, protein, label and arrow still an object you can move.
 
@@ -192,6 +194,7 @@ gradients, `<use>`, strokes, text layout), not of two rasterisers.
 | cairosvg 2.8.2 | measured, above |
 | librsvg 2.62.4 | measured, above |
 | librsvg 2.58.4 | measured the same way: the same numbers |
+| cairosvg 2.9.1 with librsvg 2.58.0 (Ubuntu 24.04, the CI machine) | measured on every push; on 2026-12-03, the same numbers |
 | Adobe Illustrator | files written by this code were opened by the author and reported to work; the version was not recorded and nothing was measured |
 | A web browser | the same |
 | Inkscape, Affinity Designer, a print or CMYK workflow | not tested |
