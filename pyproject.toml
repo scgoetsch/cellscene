@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cellscene"
+version = "0.1.0"
+description = "Describe a cell-biology schematic as objects placed by rule; get layered, editable SVG and checks that read the file back."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Sean Goetsch" }]
+keywords = ["svg", "figure", "schematic", "cell biology", "membrane", "illustration"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# Only for looking at a drawing and comparing renderers. Building and checking need nothing.
+render = ["cairosvg>=2.7", "pillow>=9"]
+
+[project.urls]
+Homepage = "https://github.com/scgoetsch/cellscene"
+
+[tool.setuptools]
+packages = ["cellscene"]
+
+[tool.setuptools.package-data]
+cellscene = ["fonts/*"]

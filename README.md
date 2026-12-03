@@ -1,0 +1,239 @@
+# cellscene
+
+Describe a cell-biology schematic as objects placed by rule, and get a layered SVG that opens in
+a drawing program with every lipid, protein, label and arrow still an object you can move.
+
+![two cells, one pushing a finger into the other](docs/img/protrusion.full.png)
+
+The picture above is [`examples/protrusion.py`](examples/protrusion.py): 37 lines of code, most
+of them names. Nothing in it is drawn at a typed coordinate except a handful of anchor points.
+The 616 lipids are spaced along their own membrane by rule, the second membrane is the first one
+moved sideways, the filaments are scattered inside a polygon, and every gradient is worked out
+from the same two lamps.
+
+It needs Python 3.9 or later and nothing else. A renderer is needed only to look at the result.
+
+## Why
+
+A membrane schematic written as SVG by hand, or by a program emitting coordinates, goes wrong in
+ways nobody can see in the source: lipids bunch on the inside of a bend, a label runs out of its
+protein, a highlight sits on the wrong side of one shape. And a rendered picture, from a 3D
+program, cannot be edited afterwards.
+
+This takes the approach a 3D scene takes, and writes vector shapes instead of pixels:
+
+- **Objects, not strokes.** You say "a membrane along this path", "a protein here, this big".
+  The kit places the parts.
+- **One light.** Spheres, ovals at any angle and rods at any angle are shaded from the same two
+  lamps, so they agree about where the light is.
+- **Depth.** Everything carries a depth and is written back to front.
+- **The file is checked, not trusted.** The checks read the written SVG back and count, measure
+  and compare. Each check has a test that breaks the kit on purpose and requires that check to fail.
+
+## Start
+
+```sh
+git clone https://github.com/scgoetsch/cellscene
+cd cellscene
+python -m cellscene build examples/first_scene.py -o first_scene.svg
+python -m cellscene check examples/first_scene.py
+```
+
+Or install it (it is not on PyPI): `pip install git+https://github.com/scgoetsch/cellscene`.
+
+A scene is a Python file with one function, `stage(instances=True)`, that returns a populated
+`Stage`. This is all of [`examples/first_scene.py`](examples/first_scene.py):
+
+```python
+from cellscene import Stage, View, turtle
+
+
+def stage(instances=True):
+    # 900 x 500 page pixels; one scene unit is 50 of them, which sets the size of a lipid
+    st = Stage(View((0, 0, 900, 500), unit=50, rows=3), "First_scene", instances=instances)
+
+    # a membrane is a walk of lines ("L", length) and arcs ("A", radius, degrees)
+    walk = [("L", 250), ("A", 300, 25), ("A", 300, -50), ("A", 300, 25), ("L", 200)]
+    st.membrane("Membrane", turtle(0, walk, 0, (-20, 150)))
+
+    st.protein("Receptor", "teal", "Receptor", (455, 245), 170, 56, angle=90, box=True)
+    st.protein("Kinase", "orange", "Kinase", (230, 390), 170, 100)
+    st.arrow("signal", [(415, 330), (360, 362), (322, 372)], "blue")
+    st.text("Caption", "Cytoplasm", (720, 440), 0.6)
+    return st
+```
+
+![the scene above](docs/img/first_scene.full.png)
+
+## What you can place
+
+| Call | What it draws |
+|---|---|
+| `st.membrane(name, knots, side, rows)` | one bilayer along a path, its extra rows stepping to one side |
+| `st.membrane_pair(tag, a_knots, b_knots)` | two bilayers facing each other, and the gap between them |
+| `st.vesicle(name, at, radius_px, rows)` | a closed round bilayer and its lumen |
+| `st.region(name, outline, colour)` | a flat field behind everything; `st.edge(membrane)` gives the line where it should stop |
+| `st.protein(name, colour, label, at, long_px, short_px, angle, box)` | a glossy oval or rounded box with its label fitted inside |
+| `st.text(name, words, at, size)` | a caption: live text, optionally with a halo |
+| `st.arrow(name, points, colour, dotted, both)` and `st.arc_arrow(...)` | a stroke through points with a head on its end |
+| `st.rods(name, segments, radius, key)` | straight glossy filaments |
+| `st.network(polygon, n, lengths, seed)` | end points for a loose mesh of filaments that keeps clear of membranes; hand it to `rods` |
+| `st.sheath(name, path, offset)` | crossed filaments riding along a membrane |
+| `st.block_arrow(name, outline, colour, pale_at, deep_at)` | a flat shaded slab |
+| `st.panel(name, box)`, `st.frame(name, box)` | a key panel; a hairline rectangle |
+
+Paths come from `turtle(heading, steps, anchor_step, anchor_at)`, a walk of lines and arcs joined
+tangent to tangent; `offset_steps(steps, d)` is the same walk a fixed distance to its right;
+`circle_knots(centre, radius)` is a closed circle; `knots_from_segments(...)` takes Bezier
+segments you already have. Colours are names (`python -m cellscene palette` lists them),
+`'#rrggbb'`, or for a body your own `(colour, pale tint, label ink)`. A name that is not known is
+an error, not a black shape.
+
+Everything else that decides the look (colours, lipid proportions, the lamps, the font, the layer
+names) is a field of `Style`: `Stage(view, name, Style(spacing=0.6, background="#ffffff"))`.
+
+[`examples/vesicles.py`](examples/vesicles.py) and [`examples/swatches.py`](examples/swatches.py)
+use the calls the first two examples do not.
+
+![one membrane, two vesicles, a filament track and a key](docs/img/vesicles.full.png)
+![the palette, the arrows, filaments and membranes](docs/img/swatches.full.png)
+
+### Conventions
+
+- Positions and lengths ending in `_px` are **page pixels**, y down. Sizes of lipids, rods and
+  type are in **scene units**; the `View` says how many page pixels one unit is.
+- A walk's heading is 0 to the right and 90 **down** the page, and a positive arc turns
+  **clockwise** as you look at it.
+- The angle of a body, a label, a caption and an arc arrow is **anticlockwise** as you look at it.
+- A membrane's `side` is +1 for the left of its path's direction as you look at it, -1 for the right.
+- A membrane's further rows step toward the gap, so two facing membranes with many rows need
+  more room between them. When any row of one meets any row of the other, the check says so.
+- The same scene file writes the same bytes every time: everything random takes a seed.
+
+## What is in the file
+
+- Five top-level groups, back to front: `Background`, `Filaments`, `Membranes`, `Proteins`,
+  `Annotations`. Every object is a named group inside one of them.
+- A lipid is two `<use>` references to one head and one pair of tails per row, so a figure with
+  several hundred lipids stays small and a drawing program can treat them as symbols.
+  `--no-instances` writes each one out in full for a program that mishandles `<use>`; the examples
+  come out 1.7 to 2.3 times the size.
+- A label is live `<text>`, grouped with its protein so the two move together, unless something
+  nearer would cover it: then it is lifted to the top layer.
+- Arrows are strokes with a separate head. Shading is gradients only: no filters, masks, clip
+  paths or embedded images.
+- Type is Liberation Sans Bold, named in the file with Arial and Helvetica as fallbacks. The font
+  is bundled so that a label is measured the same on every machine, but it is not embedded in the
+  SVG: a machine without it shows a fallback, and the labels will set a little differently.
+
+## Checks
+
+`python -m cellscene check SCENE.py` reads the written SVG back. A scene gets the checks that
+apply to what it contains, up to sixteen:
+
+1. the same input writes the same bytes twice
+2. every id is used once
+3. every instance and gradient reference resolves
+4. nothing but shapes, gradients, instances and live text
+5. the top-level groups are the five layers, in order
+6. every membrane holds as many lipids as its length and bends call for (the expected number is
+   worked out a second way, from the path's length and total turning, without placing a lipid)
+7. a lipid is one reused head and one reused tail pair that only turns: no scaling, no skew
+8. no two heads of a row overlap, bends included
+9. facing membranes never touch, in any row
+10. every label lies inside its own body, measured on the font file
+11. a label is grouped with its body unless something nearer would cover it
+12. no label is covered by a body or an arrow written after it
+13. all text is inside the frame
+14. every label and caption is live text with its words intact
+15. arrows are strokes with a head on the curve's end; dotted ones are dashed, double ones have two heads
+16. with instances off, every lipid is written out as its own head and tails
+
+**What the checks cannot know is what you meant.** Nothing in a scene says that a protein should
+clear a membrane or that an arrow should end on its target. A scene can pass all sixteen and be
+laid out wrong, so look at it:
+
+```sh
+python -m cellscene look first_scene.svg --out look --tiles 2x2     # overview and four close-ups
+python -m cellscene look first_scene.svg --out look --crop 300,150,300,250 --grid
+```
+
+`look` needs a renderer: the `rsvg-convert` program (librsvg), or `pip install cairosvg`. With
+neither it exits 2 and says so. `--grid` overlays page-pixel coordinates, so a place in the
+picture can be named in the scene file.
+
+## Two renderers, measured
+
+`python -m cellscene renderers SCENE.py` draws a scene with cairosvg and with librsvg and compares
+them. On the four examples, with cairosvg 2.8.2 and librsvg 2.62.4 on 2026-12-03
+([the full output](docs/renderers-measured.txt)):
+
+| | |
+|---|---|
+| Shapes, with the type taken out | at most 0.0004 % of pixels more than 8 of 255 levels apart; worst pixel 15; worst 16-px tile 2.4 % |
+| Instances against lipids written out | the same picture in both renderers, to the pixel |
+| Type in librsvg, 45 pieces | centre within 0.07 page px of where the kit records it; width within 0.20 px once the font's kerning is taken off |
+| Type in cairosvg, 45 pieces | centre up to 0.93 px off; width up to 0.88 px off |
+| Kerning | narrows 6 of the 45 pieces; the most is 'Tether A', 3.56 px, 2.8 % of its width |
+| Page size at 600 px per inch | librsvg makes three of the four pages one pixel larger in one direction |
+
+Two things follow. **cairosvg is not the reference for type**: it centres a word's ink on its
+anchor where SVG centres its advance width, and it does not kern, so use librsvg to judge where a
+label sits. And **the kit measures type without kerning**, so a kerned label is slightly narrower
+than the box the checks hold it to; the error is on the safe side.
+
+Both renderers rasterise with cairo. The comparison is of two readings of the SVG (transforms,
+gradients, `<use>`, strokes, text layout), not of two rasterisers.
+
+### Where the files have been opened
+
+| Program | |
+|---|---|
+| cairosvg 2.8.2 | measured, above |
+| librsvg 2.62.4 | measured, above |
+| librsvg 2.58.4 | measured the same way: the same numbers |
+| Adobe Illustrator | files written by this code were opened by the author and reported to work; the version was not recorded and nothing was measured |
+| A web browser | the same |
+| Inkscape, Affinity Designer, a print or CMYK workflow | not tested |
+
+The Illustrator and browser reports are of an earlier set of scenes, not of the examples here.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests
+```
+
+51 tests, standard library only; the four that need a renderer skip without one, and with
+`CELLSCENE_REQUIRE_RENDERERS=1` a missing renderer is a failure instead. Among them:
+
+- **17 deliberate faults against the checks**: lipids spaced too tightly, two membranes whose
+  fifth rows meet, a label moved out of its body, a word changed in the file, a filter slipped in,
+  six lipids missing from a vesicle, dice that ignore their seed, and so on. Each must fail the
+  one check meant to catch it.
+- **6 deliberate faults against the renderer comparison**: one lipid a pixel to the right, one
+  gradient 12 levels lighter, one protein half a pixel wider, one lipid missing from the
+  written-out build, one label a pixel to the right, all type 3 % larger.
+- The committed example SVGs are what their scene files write, byte for byte.
+
+## Limits
+
+- It is not a renderer: no cast shadows, reflections or textures. Mottling on a body is a few
+  soft discs.
+- The parts are the ones listed above. A new kind of object means writing a new method.
+- One font at a time, TrueType outlines only, one weight.
+- A label is fitted inside its body by shrinking it; a label too long for its body comes out small.
+- Pictures are checked for consistency, not for biology. The examples are toy layouts with
+  placeholder names.
+- Version 0.1: names and defaults may change.
+
+## Where it came from
+
+The placement rules were first written for a kit that builds the same scenes in Blender, and
+this code was made to draw the same scene description as vector shapes. That comparison is not
+part of this repository.
+
+## Licence
+
+MIT; see [LICENSE](LICENSE). The bundled font, Liberation Sans Bold 2.1.5, is under the SIL Open
+Font License 1.1; see [cellscene/fonts/LICENSE-OFL.txt](cellscene/fonts/LICENSE-OFL.txt).

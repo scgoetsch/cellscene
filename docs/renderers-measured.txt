@@ -1,0 +1,40 @@
+# python -m cellscene renderers examples/first_scene.py examples/protrusion.py examples/vesicles.py examples/swatches.py
+# 2026-12-03, Linux, cairo 1.18; the output as printed
+cellscene renderers: cairosvg 2.8.2 against rsvg-convert version 2.62.4
+[first_scene]  compared at 1800 x 1000 px, 2 per page pixel
+  page at 600 per inch    900 x 500 page px; cairosvg makes it 900 x 500; librsvg makes it 900 x 500
+  as written          0.357 % of pixels more than 8 levels apart, worst pixel 230   (no limit: the type differs, see below)
+  shapes (no type)    0.0002 % of pixels more than 8 levels apart; worst pixel 13 (limit 32); worst 16-px tile 0.4 % (limit 10)
+  instances, cairosvg  with instances against written out: worst pixel 0 (the same picture)
+  instances, librsvg   with instances against written out: worst pixel 0 (the same picture)
+  type, cairosvg      3 pieces. Centre: up to 0.71 px from the Stage's record ('Receptor'). Width: within 0.19 px of its measure, unkerned ('Receptor')
+  type, librsvg       3 pieces. Centre: up to 0.06 px from the Stage's record, kerned ('Receptor'). Width: within 0.10 px of its measure less the font's kerning ('Kinase')   (limit 0.5 px)
+  kerning             narrows none of the 3 pieces
+[protrusion]  compared at 2800 x 1920 px, 2 per page pixel
+  page at 600 per inch    1400 x 960 page px; cairosvg makes it 1400 x 960; librsvg makes it 1400 x 961
+  as written          0.285 % of pixels more than 8 levels apart, worst pixel 230   (no limit: the type differs, see below)
+  shapes (no type)    0.0004 % of pixels more than 8 levels apart; worst pixel 15 (limit 32); worst 16-px tile 2.4 % (limit 10)
+  instances, cairosvg  with instances against written out: worst pixel 0 (the same picture)
+  instances, librsvg   with instances against written out: worst pixel 0 (the same picture)
+  type, cairosvg      6 pieces. Centre: up to 0.61 px from the Stage's record ('Receptor A'). Width: within 0.33 px of its measure, unkerned ('Cell B')
+  type, librsvg       6 pieces. Centre: up to 0.04 px from the Stage's record, kerned ('Cell B'). Width: within 0.16 px of its measure less the font's kerning ('Kinase')   (limit 0.5 px)
+  kerning             narrows 2 of 6 pieces, most 'Cell A': 1.58 px, 1.3 % of its width
+[vesicles]  compared at 3000 x 2000 px, 2 per page pixel
+  page at 600 per inch    1500 x 1000 page px; cairosvg makes it 1500 x 1000; librsvg makes it 1500 x 1001
+  as written          0.455 % of pixels more than 8 levels apart, worst pixel 230   (no limit: the type differs, see below)
+  shapes (no type)    0.0002 % of pixels more than 8 levels apart; worst pixel 12 (limit 32); worst 16-px tile 0.8 % (limit 10)
+  instances, cairosvg  with instances against written out: worst pixel 0 (the same picture)
+  instances, librsvg   with instances against written out: worst pixel 0 (the same picture)
+  type, cairosvg      11 pieces. Centre: up to 0.83 px from the Stage's record ('Motor'). Width: within 0.36 px of its measure, unkerned ('Predicted route')
+  type, librsvg       11 pieces. Centre: up to 0.07 px from the Stage's record, kerned ('Filament track'). Width: within 0.14 px of its measure less the font's kerning ('Motor')   (limit 0.5 px)
+  kerning             narrows 3 of 11 pieces, most 'Tether A': 3.56 px, 2.8 % of its width
+[swatches]  compared at 3240 x 2400 px, 2 per page pixel
+  page at 600 per inch    1620 x 1200 page px; cairosvg makes it 1620 x 1200; librsvg makes it 1621 x 1200
+  as written          1.485 % of pixels more than 8 levels apart, worst pixel 230   (no limit: the type differs, see below)
+  shapes (no type)    0.0000 % of pixels more than 8 levels apart; worst pixel 8 (limit 32); worst 16-px tile 0.0 % (limit 10)
+  instances, cairosvg  with instances against written out: worst pixel 0 (the same picture)
+  instances, librsvg   with instances against written out: worst pixel 0 (the same picture)
+  type, cairosvg      25 pieces. Centre: up to 0.93 px from the Stage's record ('magenta'). Width: within 0.88 px of its measure, unkerned ('The palette: st.protein(name, colour, label, at, long, short)')
+  type, librsvg       25 pieces. Centre: up to 0.07 px from the Stage's record, kerned ('your own'). Width: within 0.20 px of its measure less the font's kerning ('orange')   (limit 0.5 px)
+  kerning             narrows 1 of 25 pieces, most 'The palette: st.protein(name, colour, label, at, long, short)': 1.38 px, 0.2 % of its width
+cellscene renderers: the two renderers agree on the shapes, on instances and on where type sits

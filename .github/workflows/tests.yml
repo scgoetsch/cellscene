@@ -1,0 +1,75 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  stdlib:
+    # Building and checking a scene needs nothing but Python. The renderer tests skip here.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests, standard library only
+        run: python -m unittest discover -s tests -v
+      - name: The examples pass their checks from the command line
+        run: python -m cellscene check examples/first_scene.py examples/protrusion.py examples/vesicles.py examples/swatches.py
+
+  installed:
+    # The font has to travel with the package: build an example from an installed copy,
+    # outside the checkout.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - name: Build an example from the installed package and compare it with the committed file
+        run: |
+          cp examples/protrusion.py examples/protrusion.svg "$RUNNER_TEMP"/
+          cd "$RUNNER_TEMP"
+          python -m cellscene build protrusion.py -o rebuilt.svg
+          cmp rebuilt.svg protrusion.svg
+
+  renderers:
+    # Looking, and the comparison of cairosvg with librsvg. Here a missing renderer is a
+    # failure, not a skip.
+    runs-on: ubuntu-24.04
+    env:
+      CELLSCENE_REQUIRE_RENDERERS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Renderers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin libcairo2 fontconfig
+          python -m pip install ".[render]"
+      - name: Give both renderers the font the scenes are measured on
+        run: |
+          mkdir -p ~/.local/share/fonts
+          cp cellscene/fonts/LiberationSans-Bold.ttf ~/.local/share/fonts/
+          fc-cache -f
+          fc-match "Liberation Sans:bold" file family style
+      - name: Versions
+        run: |
+          rsvg-convert --version
+          python -c "import cairosvg, PIL; print('cairosvg', cairosvg.__version__, 'Pillow', PIL.__version__)"
+      - name: Tests, renderers required
+        run: python -m unittest discover -s tests -v
+      - name: Compare the two renderers on the examples
+        run: python -m cellscene renderers examples/first_scene.py examples/protrusion.py examples/vesicles.py examples/swatches.py
