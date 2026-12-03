@@ -238,5 +238,6 @@ part of this repository.
 
 ## Licence
 
-MIT; see [LICENSE](LICENSE). The bundled font, Liberation Sans Bold 2.1.5, is under the SIL Open
-Font License 1.1; see [cellscene/fonts/LICENSE-OFL.txt](cellscene/fonts/LICENSE-OFL.txt).
+The code is MIT; see [LICENSE](LICENSE). The bundled font, Liberation Sans Bold 2.1.5, is not
+covered by that licence: it is under the SIL Open Font License 1.1; see
+[cellscene/fonts/LICENSE-OFL.txt](cellscene/fonts/LICENSE-OFL.txt).
