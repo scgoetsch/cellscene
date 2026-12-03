@@ -15,6 +15,10 @@ from the same two lamps.
 
 It needs Python 3.9 or later and nothing else. A renderer is needed only to look at the result.
 
+The same approach reaches past cells. [Further down](#one-description-two-builders-earthrise),
+one description of the Apollo 8 Earthrise photograph is built twice, as an SVG by this package
+and as a ray-traced scene by Blender, and both are measured against the photograph.
+
 ## Why
 
 A membrane schematic written as SVG by hand, or by a program emitting coordinates, goes wrong in
@@ -100,6 +104,20 @@ use the calls the first two examples do not.
 ![one membrane, two vesicles, a filament track and a key](docs/img/vesicles.full.png)
 ![the palette, the arrows, filaments and membranes](docs/img/swatches.full.png)
 
+### Flat shapes, placed instances and a camera
+
+For a scene that is not membranes, four more calls and a camera:
+
+| Call | What it does |
+|---|---|
+| `st.shape(name, loops, fill, opacity, within)` | a flat filled shape from closed loops of page points; a loop inside another cuts a hole |
+| `st.gradient(name, stops, line or circle)` | a colour ramp to fill a shape or a symbol with |
+| `st.symbol(key, xml)` and `st.place(name, key, where, within)` | something drawn once and placed many times, each time by a matrix and an opacity |
+| `Camera(position, right, up, forward, focal, box)` | a pinhole camera: `project(point)`, and `affine(point, ex, ey)`, the matrix that lays a flat instance somewhere in three dimensions |
+| `sphere_outline`, `shade_region`, `ring_on_sphere` (in `cellscene.view3d`) | a sphere's edge under perspective; the part of its face where the light stands lower than a given height; a ring drawn on it, carried along its edge where it passes behind |
+
+`within` names the shape something is drawn on, and the checks hold it inside that shape.
+
 ### Conventions
 
 - Positions and lengths ending in `_px` are **page pixels**, y down. Sizes of lipids, rods and
@@ -151,6 +169,14 @@ apply to what it contains, up to sixteen:
 15. arrows are strokes with a head on the curve's end; dotted ones are dashed, double ones have two heads
 16. with instances off, every lipid is written out as its own head and tails
 
+A scene of flat shapes and placed instances gets four more in place of the membrane and label
+checks:
+
+- a shape drawn on another stays inside it
+- every placed instance is in the file, of its symbol, where the scene put it
+- nothing placed on a shape reaches outside it
+- with instances off, every placed instance is written out in full
+
 **What the checks cannot know is what you meant.** Nothing in a scene says that a protein should
 clear a membrane or that an arrow should end on its target. A scene can pass all sixteen and be
 laid out wrong, so look at it:
@@ -163,6 +189,71 @@ python -m cellscene look first_scene.svg --out look --crop 300,150,300,250 --gri
 `look` needs a renderer: the `rsvg-convert` program (librsvg), or `pip install cairosvg`. With
 neither it exits 2 and says so. `--grid` overlays page-pixel coordinates, so a place in the
 picture can be named in the scene file.
+
+## One description, two builders: Earthrise
+
+![NASA's photograph, the SVG and the Blender render](docs/img/earthrise.three.png)
+
+Left: NASA photograph AS08-14-2383, the Earth over the Moon's horizon, taken from Apollo 8 on
+24 December 1968. Middle: an SVG written by this package. Right: a Blender render. The middle
+and the right are built from one file,
+[`examples/earthrise/scene.py`](examples/earthrise/scene.py), which draws nothing. It says where
+the Sun, the Earth, the Moon and the camera were, and every number in it is one of four kinds:
+
+- **Derived** from the date and time: where the Sun and the Moon were and how the Earth and the
+  Moon were turned ([`sky.py`](examples/earthrise/sky.py), low-precision series; a test holds
+  them within 0.3 degrees of the JPL Horizons ephemeris at four dates).
+- **Documented**: the time, from NASA's caption, and the height of the orbit.
+- **Fitted**: six numbers, to six measurements of the photograph
+  ([`measure.py`](examples/earthrise/measure.py), [`fit.py`](examples/earthrise/fit.py)): where
+  the spacecraft was, where the camera pointed and how it was rolled, and its field of view.
+- **Invented**: the lunar terrain and the weather. The real ones are in no data used here, so
+  the craters and clouds are of the right general kind and in no particular place.
+
+[`earthrise.py`](examples/earthrise/earthrise.py) draws that description flat;
+[`blender_build.py`](examples/earthrise/blender_build.py) builds it at its true sizes and
+distances and lets Blender light it. Neither takes anything from the other.
+
+![the Earth in each](docs/img/earthrise.earth.png)
+
+Six unknowns fitted to six measurements prove nothing, so the test is what the fit was not
+given ([the full report](docs/earthrise-measured.txt), written by
+[`report.py`](examples/earthrise/report.py)):
+
+| | |
+|---|---|
+| Where the spacecraft was | Fitted from the photograph alone: 113.9 E, 11.1 S. NASA, from the flight's tracking: 113.8 E, 11.2 S. That is 4 km apart on the ground. Read at other brightness levels the photograph gives 10.0 to 11.7 S, so it pins the latitude to about a degree and the closeness of the match is partly luck |
+| The Earth's phase | From the date alone, 0.700 of the disc is sunlit. The photograph reads 0.677, the SVG 0.690, the Blender render 0.689: a picture reads less than the geometry, because light fades toward a terminator |
+| NASA's caption | "The sunset terminator crosses Africa", "the South Pole is ... near the left end of the terminator", the Americas sunlit: all three follow from the description. Its "about five degrees above the lunar horizon" does not: the Earth's centre is 3.2 degrees up |
+| The two builds | Measured the way the photograph was, both put the Earth's centre, its radius and the horizon within 0.0006 of the frame's width of where the description says (under a pixel at 1500 px), the horizon's tilt within 0.05 degrees and the Sun's direction within 0.1 |
+| The two cameras | Blender's own camera and this package's put 70 points within 0.01 px of each other on a 1500 px frame |
+
+The SVG holds no image, filter, mask or clipping path. The Earth's falling light is a stack of
+20 black shapes, each the part of the face where the Sun stands lower than some height; each
+cloud, crater and patch of ground is an instance of one symbol, laid on its surface by the
+camera: 2,510 clouds, 444 craters, 178 patches.
+
+Building it found three things, each in a different way:
+
+- **A check.** A layer and a group of instances were both named `Craters`; "every id is used
+  once" failed on the first build.
+- **The renderer comparison.** cairosvg ignores `opacity` written on an instance, which is valid
+  SVG and which librsvg honours, so every faint crater and patch came out at full strength in
+  one renderer only. `st.place` now writes a group round a faint instance, and a check refuses
+  the other form. After that the two renderers agree on this scene to 4 levels of 255 at the
+  worst pixel ([output](docs/earthrise-renderers.txt)).
+- **Looking.** The craters first read as plates lying on the ground, not hollows: a hard dark
+  edge on the near side. No check could know that. They are now two soft blobs, a lit far wall
+  and a dim near one, as the Blender render shows them.
+
+```sh
+python -m cellscene build examples/earthrise/earthrise.py -o earthrise.svg
+python examples/earthrise/blender_build.py --png earthrise_blender.png   # needs bpy, numpy, Pillow
+python examples/earthrise/report.py                                       # needs Pillow and a renderer
+```
+
+The photograph is NASA's and is not under this repository's licence; see
+[examples/earthrise/reference/README.md](examples/earthrise/reference/README.md).
 
 ## Two renderers, measured
 
@@ -207,8 +298,9 @@ The Illustrator and browser reports are of an earlier set of scenes, not of the 
 python -m unittest discover -s tests
 ```
 
-51 tests, standard library only; the four that need a renderer skip without one, and with
-`CELLSCENE_REQUIRE_RENDERERS=1` a missing renderer is a failure instead. Among them:
+85 tests, standard library only; the ten that need a renderer, Pillow or Blender skip
+without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a missing renderer is a failure instead.
+Among them:
 
 - **17 deliberate faults against the checks**: lipids spaced too tightly, two membranes whose
   fifth rows meet, a label moved out of its body, a word changed in the file, a filter slipped in,
@@ -217,18 +309,25 @@ python -m unittest discover -s tests
 - **6 deliberate faults against the renderer comparison**: one lipid a pixel to the right, one
   gradient 12 levels lighter, one protein half a pixel wider, one lipid missing from the
   written-out build, one label a pixel to the right, all type 3 % larger.
+- **5 deliberate faults against the Earthrise scene**: a cloud reaching past the Earth's edge,
+  coastlines on a sphere 6 % too large, the shading bands in the wrong order, a layer and a group
+  with one name, a cloud missing from the file.
+- The Sun, the Moon and the turn of each body against the JPL Horizons ephemeris at four dates.
 - The committed example SVGs are what their scene files write, byte for byte.
 
 ## Limits
 
 - It is not a renderer: no cast shadows, reflections or textures. Mottling on a body is a few
   soft discs.
+- In three dimensions it knows spheres and flat things lying on a surface, and nothing else:
+  no meshes, no hidden-surface removal beyond a sphere's own edge. Light falling across a sphere
+  is drawn in steps.
 - The parts are the ones listed above. A new kind of object means writing a new method.
 - One font at a time, TrueType outlines only, one weight.
 - A label is fitted inside its body by shrinking it; a label too long for its body comes out small.
 - Pictures are checked for consistency, not for biology. The examples are toy layouts with
   placeholder names.
-- Version 0.1: names and defaults may change.
+- Version 0.2: names and defaults may change.
 
 ## Where it came from
 
@@ -241,3 +340,5 @@ part of this repository.
 The code is MIT; see [LICENSE](LICENSE). The bundled font, Liberation Sans Bold 2.1.5, is not
 covered by that licence: it is under the SIL Open Font License 1.1; see
 [cellscene/fonts/LICENSE-OFL.txt](cellscene/fonts/LICENSE-OFL.txt).
+The Earthrise example carries a NASA photograph and Natural Earth coastlines, neither under the
+MIT licence; see [examples/earthrise/reference/README.md](examples/earthrise/reference/README.md).

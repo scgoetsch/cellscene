@@ -1,0 +1,8 @@
+cellscene renderers: cairosvg 2.8.2 against rsvg-convert version 2.62.4
+[earthrise]  compared at 3000 x 3000 px, 2 per page pixel
+  page at 300 per inch    1500 x 1500 page px; cairosvg makes it 1500 x 1500; librsvg makes it 1500 x 1500
+  as written          0.000 % of pixels more than 8 levels apart, worst pixel 4   (no limit: the type differs, see below)
+  shapes (no type)    0.0000 % of pixels more than 8 levels apart; worst pixel 4 (limit 32); worst 16-px tile 0.0 % (limit 10)
+  instances, cairosvg  with instances against written out: worst pixel 0 (the same picture)
+  instances, librsvg   with instances against written out: worst pixel 0 (the same picture)
+cellscene renderers: the two renderers agree on the shapes, on instances and on where type sits

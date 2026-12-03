@@ -1,0 +1,27 @@
+{
+  "photo": "AS08-14-2383.jpg",
+  "measured_at_width": 1500,
+  "lit_level": 40,
+  "earth_centre": [
+    0.5660319201874472,
+    0.5366089264686349
+  ],
+  "earth_radius": 0.0768657950575768,
+  "limb_scatter": 0.00017189343118466483,
+  "limb_points": 389,
+  "sun_direction_deg": 73.44217868940063,
+  "terminator_ratio": 0.3537308101850628,
+  "terminator_scatter": 0.019801044591725065,
+  "terminator_points": 217,
+  "lit_fraction": 0.6768654050925313,
+  "phase_angle_deg": 69.28432129264408,
+  "horizon_at_centre": [
+    0.5,
+    0.7923126321257663
+  ],
+  "horizon_tilt_deg": 6.1359554098117695,
+  "horizon_roughness": 0.0032249439389399393,
+  "horizon_bow": 0.0009379958859829562,
+  "earth_above_horizon": 0.26129681769012,
+  "earth_above_horizon_in_radii": 3.3993900342069443
+}

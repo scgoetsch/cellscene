@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import EXAMPLES, example, renderers_or_skip
+from support import EXAMPLES, example, faint, failed, renderers_or_skip
 
 from cellscene import look, renderers
 
@@ -97,6 +97,27 @@ class TwoRenderers(unittest.TestCase):
                 got = renderers.report(renderers.compare("protrusion", make, r, only=(kind,),
                                                          damage={kind: spoil}), say=QUIET)
                 self.assertIs(got.get(kind), False, f"MISSED: {title}")
+
+    def test_faint_instances_are_as_faint_in_both_renderers(self):
+        r = renderers_or_skip(self)
+        got = renderers.report(renderers.compare("faint", faint, r, only=("shapes", "instances")),
+                               say=QUIET)
+        self.assertEqual(got, {"shapes": True, "instances": True})
+
+    def test_opacity_written_on_the_instance_is_lost_in_cairosvg_and_caught(self):
+        r = renderers_or_skip(self)
+        broken = lambda instances=True: faint(instances, on_the_instance=True)   # noqa: E731
+        got = renderers.report(renderers.compare("faint", broken, r, only=("shapes", "instances")),
+                               say=QUIET)
+        self.assertIs(got["instances"], False, "MISSED: cairosvg is expected to ignore it")
+
+
+class FaintInstances(unittest.TestCase):
+    def test_the_check_refuses_opacity_written_on_an_instance(self):
+        self.assertEqual(failed(faint), [])
+        broken = lambda instances=True: faint(instances, on_the_instance=True)   # noqa: E731
+        self.assertEqual(failed(broken), ["every placed instance is in the file, of its symbol, "
+                                          "where the scene put it"])
 
 
 if __name__ == "__main__":

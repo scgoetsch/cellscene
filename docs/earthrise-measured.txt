@@ -1,0 +1,44 @@
+Earthrise: the photograph, the description and the two builds
+(positions and sizes as fractions of the frame's width)
+
+1. THE BUILDS AGAINST THE DESCRIPTION
+                                          photograph description        SVG    Blender
+   Earth's centre, across                     0.5660      0.5660     0.5660     0.5660
+   Earth's centre, down                       0.5366      0.5366     0.5368     0.5366
+   Earth's radius                             0.0769      0.0769     0.0772     0.0774
+   horizon under the middle, down             0.7923      0.7923     0.7921     0.7918
+   horizon's tilt, degrees                      6.14        6.14       6.18       6.18
+   Sun's direction on the disc, degrees        73.44       73.44      73.53      73.53
+   The description has these six from the photograph (fit.py), so the first two columns
+   agree by construction. The builds were not fitted to anything: they are measured.
+   The SVG was rendered by librsvg; both pictures were read at 1500 px.
+
+2. THE DESCRIPTION AGAINST THE PHOTOGRAPH, WHERE IT WAS NOT FITTED
+                                          photograph description        SVG    Blender
+   terminator (0 half lit, 1 full)             0.354       0.400      0.381      0.377
+   so, share of the disc sunlit                0.677       0.700      0.690      0.689
+   The description's is geometry: the Sun, the Earth and the camera made an angle of 66.8
+   degrees, from the date alone. A picture's is where its brightness crosses a level,
+   and light fades toward a terminator, so every picture reads less sunlit than the
+   geometry: by how much depends on its exposure and on what lies along the terminator.
+   (The photograph reads 0.683 at level 12 of 255, 0.677 at 40, 0.660 at 90.)
+
+3. THE FIT AGAINST THE RECORD
+   where the spacecraft was    fitted from the photograph  113.9 E  11.1 S
+                               NASA, from the tracking     113.8 E  11.2 S   (0.14 degrees apart,
+                               4 km on the ground)
+   Reading the photograph's sunlit edge at other brightness levels (12 to 90 of 255) moves
+   the fit between 113.9 and 113.9 E, 10.0 and 11.7 S: that is how well the photograph pins it.
+   NASA's caption for the photograph says:                    the description gives:
+     "near 110 degrees east longitude"                            113.9 E
+     "about five degrees above the lunar horizon"                 centre 3.2, top 4.2 degrees
+     "the horizon, about 570 kilometers"                          628 km
+     "width of the view at the horizon is about 150 kilometers"   138 km
+     "Earth 240,000 statute miles away"                           234,887 miles
+     "the sunset terminator crosses Africa"                       95 % of it between 30 S and 30 N is over land, at 6 to 34 E
+     "the South Pole ... near the left end of the terminator"     0.37 Earth radii from the left end, 1.95 from the right
+     "North and South America are under the clouds"               Brasilia in view and sunlit; Buenos Aires in view and sunlit; New York in view and sunlit; Mexico City beyond the edge
+   The field of view was fitted: 12.52 degrees. The lens is widely reported as 250 mm; that would
+   make the frame 54.8 mm wide. Neither the lens nor the frame was checked at a primary source here.
+
+report: both builds match the description in all six measurements

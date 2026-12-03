@@ -22,6 +22,8 @@ from .geometry import cumulative, sub
 SVG = "{http://www.w3.org/2000/svg}"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 FOREIGN = {"filter", "image", "mask", "clipPath", "foreignObject", "style", "pattern", "script"}
+SHAPE_SLACK = 0.1       # page px a shape may stray outside the shape it is drawn on
+PLACED_SLACK = 0.75     # page px an instance may reach outside the shape it is placed on
 
 
 def nearest_gap(points, cell):
@@ -54,6 +56,55 @@ def nearest_between(a, b, cell):
                 for q in grid.get((gx + dx, gy + dy), ()):
                     best = min(best, math.dist(p, q))
     return best if best <= cell else float("inf")
+
+
+class Region:
+    """Closed loops of page points filled by the even-odd rule, for asking whether a point is
+    inside. Edges are kept in horizontal bands, so a question looks at a few of them."""
+
+    def __init__(self, loops, bands=128):
+        self.edges = [(a, b) for loop in loops for a, b in zip(loop, loop[1:] + loop[:1])]
+        ys = [q[1] for loop in loops for q in loop]
+        self.y0, self.bands = min(ys), bands
+        self.step = max(1e-9, (max(ys) - self.y0) / bands)
+        self.band = [[] for _ in range(bands + 1)]
+        for a, b in self.edges:
+            lo, hi = sorted((a[1], b[1]))
+            for k in range(int((lo - self.y0) / self.step), int((hi - self.y0) / self.step) + 1):
+                self.band[min(k, bands)].append((a, b))
+
+    def inside(self, p) -> bool:
+        k = int((p[1] - self.y0) // self.step)
+        if not 0 <= k <= self.bands:
+            return False
+        hit = False
+        for (x0, y0), (x1, y1) in self.band[k]:
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0):
+                hit = not hit
+        return hit
+
+    def outside_by(self, p) -> float:
+        """0 for a point inside; otherwise its distance to the nearest edge."""
+        if self.inside(p):
+            return 0.0
+        best = float("inf")
+        for a, b in self.edges:
+            ex, ey = b[0] - a[0], b[1] - a[1]
+            span = ex * ex + ey * ey
+            t = 0.0 if span == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / span))
+            best = min(best, math.hypot(p[0] - a[0] - t * ex, p[1] - a[1] - t * ey))
+        return best
+
+
+def loops_of(el):
+    """The loops of a <path> written by Stage.shape, read back from its d."""
+    return [[(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", part)]
+            for part in el.get("d").split("M") if part]
+
+
+def matrix_of(el):
+    m = re.match(r"matrix\(([^)]*)\)", el.get("transform", ""))
+    return tuple(float(v) for v in m.group(1).split()) if m else None
 
 
 def translate_of(el):
@@ -261,6 +312,59 @@ def check_scene(make, tag: str = "") -> list:
               and len(list(membranes.iter(SVG + "circle"))) == n_lipids
               and len(list(membranes.iter(SVG + "path"))) == n_lipids,
               f"{len(list(membranes.iter(SVG + 'circle')))} heads, no <use>")
+
+    # 7. flat shapes and placed instances (scenes that are not membranes)
+    regions = {}
+
+    def region(name):
+        if name not in regions:
+            regions[name] = Region(loops_of(by_id[name]))
+        return regions[name]
+
+    held = [rec for rec in st.shapes.values() if rec["within"]]
+    if held:
+        wrong = []
+        for rec in held:
+            host = region(rec["within"])
+            far = max((host.outside_by(q) for loop in loops_of(by_id[rec["name"]]) for q in loop),
+                      default=0.0)
+            if far > SHAPE_SLACK:
+                wrong.append(f"{rec['name']} leaves {rec['within']} by {far:.2f} px")
+        check("a shape drawn on another stays inside it", not wrong, "; ".join(wrong[:4]))
+    if st.placed:
+        wrong, astray, n_placed = [], [], 0
+        for rec in st.placed.values():
+            uses = list(by_id[rec["name"]].iter(SVG + "use"))
+            n_placed += len(rec["where"])
+            if len(uses) != len(rec["where"]):
+                wrong.append(f"{rec['name']}: {len(uses)} in the file, {len(rec['where'])} placed")
+                continue
+            if any(use.get(XLINK) != "#" + rec["key"] or matrix_of(use) is None
+                   or max(abs(a - b) for a, b in zip(matrix_of(use), m)) > 0.001
+                   for use, (m, _) in zip(uses, rec["where"])):
+                wrong.append(f"{rec['name']}: an instance is not where the scene put it")
+            if any(use.get("opacity") for use in uses):
+                wrong.append(f"{rec['name']}: opacity written on an instance, which one "
+                             "renderer ignores")
+            if rec["within"]:
+                host, reach, worst = region(rec["within"]), st.symbols[rec["key"]]["reach"], 0.0
+                for use in uses:
+                    a, b, c, d, e, f = matrix_of(use)
+                    for k in range(16):
+                        x, y = reach * math.cos(k * math.pi / 8), reach * math.sin(k * math.pi / 8)
+                        worst = max(worst, host.outside_by((a * x + c * y + e, b * x + d * y + f)))
+                if worst > PLACED_SLACK:
+                    astray.append(f"{rec['name']} reaches {worst:.2f} px outside {rec['within']}")
+        check("every placed instance is in the file, of its symbol, where the scene put it",
+              not wrong, "; ".join(wrong[:4]) or f"{n_placed} instances")
+        if any(rec["within"] for rec in st.placed.values()):
+            check("nothing placed on a shape reaches outside it", not astray, "; ".join(astray[:4]))
+        plain = ET.fromstring(make(instances=False).svg())
+        groups = {g.get("id"): g for g in plain.iter(SVG + "g")}
+        short = [rec["name"] for rec in st.placed.values()
+                 if len(groups[rec["name"]].findall(SVG + "g")) != len(rec["where"])]
+        check("with instances off, every placed instance is written out in full",
+              not list(plain.iter(SVG + "use")) and not short, ", ".join(short[:4]))
     return out
 
 

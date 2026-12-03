@@ -83,3 +83,22 @@ def renderers_or_skip(case):
         if os.environ.get("CELLSCENE_REQUIRE_RENDERERS"):
             case.fail(f"renderers are required here and are missing: {e}")
         case.skipTest(str(e))
+
+
+def faint(instances=True, on_the_instance=False):
+    """A shape with faint instances of a symbol placed on it. `on_the_instance` writes each
+    opacity on the instance itself, which is valid SVG and which cairosvg ignores."""
+    st = Stage(View((0, 0, 400, 300), 50.0), "Faint", instances=instances)
+    st.shape("Field", [[(20, 20), (380, 20), (380, 280), (20, 280)]], "#405060")
+    fade = st.gradient("Dot_fade", [(0, "#ffffff", 1), (1, "#ffffff", 0.2)], circle=(0, 0, 1))
+    st.symbol("Dot", f'<circle r="1" fill="{fade}"/>')
+    st.place("Dots", "Dot", [((30 + 4 * k, 0, 0, 18 + 2 * k, 70 + 52 * k, 70 + 30 * k), 0.25 + 0.1 * k)
+                             for k in range(6)], within="Field")
+    if on_the_instance:
+        import re
+        keep = st.svg
+
+        def svg():
+            return re.sub(r'<g opacity="([\d.]+)"><use ([^>]*)/></g>', r'<use \2 opacity="\1"/>', keep())
+        st.svg = svg
+    return st

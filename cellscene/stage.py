@@ -41,6 +41,12 @@ def stops_xml(stops) -> str:
     return "".join(f'<stop offset="{num(t)}" stop-color="{c}"/>' for t, c in stops)
 
 
+def fine(v: float) -> str:
+    """A number for a matrix: four decimals, where num() keeps two."""
+    s = f"{v:.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
 # =========================================================================================
 # the frame
 # =========================================================================================
@@ -84,6 +90,7 @@ class Stage:
         self.bodies, self.labels, self.arrows, self.pairs = {}, [], [], []
         self.membranes, self.texts = [], []
         self.rod_groups, self.sheaths = {}, {}
+        self.shapes, self.symbols, self.placed = {}, {}, {}
         self._seq = 0
         self._closed = False
         x0, y0, x1, y1 = view.box
@@ -625,6 +632,78 @@ class Stage:
         self._put(self.L_NOTES, self.s.y_arrow, f'<rect id="{name}" x="{num(x0 + e / 2)}" y="{num(y0 + e / 2)}" '
                   f'width="{num(x1 - x0 - e)}" height="{num(y1 - y0 - e)}" fill="none" '
                   f'stroke="{self.s.colour(colour)}" stroke-width="{num(e)}"/>')
+
+    # ---- flat shapes and placed instances: for scenes that are not membranes ----------------
+    def gradient(self, name, stops, line=None, circle=None):
+        """A colour ramp -> the fill to hand to shape(), or to write into a symbol.
+        stops: [(offset 0..1, colour, opacity)]. Give `line` (x1, y1, x2, y2) for a ramp along
+        a line, or `circle` (cx, cy, r) for one outward from a centre, in the coordinates of
+        whatever it fills: page pixels for a shape, the symbol's own for a symbol."""
+        if (line is None) == (circle is None):
+            raise ValueError("a gradient runs along a line or out from a circle: give one")
+        body = "".join(f'<stop offset="{num(t)}" stop-color="{self.s.colour(c)}"'
+                       + ("" if a >= 1 else f' stop-opacity="{num(a)}"') + "/>"
+                       for t, c, a in stops)
+        if line:
+            head = ('linearGradient', f'x1="{fine(line[0])}" y1="{fine(line[1])}" '
+                    f'x2="{fine(line[2])}" y2="{fine(line[3])}"')
+        else:
+            head = ('radialGradient', f'cx="{fine(circle[0])}" cy="{fine(circle[1])}" '
+                    f'r="{fine(circle[2])}"')
+        self._def(name, f'<{head[0]} id="{name}" gradientUnits="userSpaceOnUse" {head[1]}>'
+                        f'{body}</{head[0]}>')
+        return f"url(#{name})"
+
+    def shape(self, name, loops, fill, opacity=1.0, layer=None, depth=0.0, within=None):
+        """A flat filled shape: one or more closed loops of page points. Where loops overlap,
+        the even-odd rule decides, so a loop inside another cuts a hole in it. `fill` is a
+        colour or what gradient() returned. `within` names an earlier shape that this one is
+        meant to lie inside; the checks hold it to that."""
+        loops = [list(loop) for loop in loops if len(loop) >= 3]
+        if within is not None and within not in self.shapes:
+            raise KeyError(f"shape {name!r} is to lie within {within!r}, which is not drawn yet")
+        layer = self.L_BODIES if layer is None else layer
+        paint = fill if fill.startswith("url(#") else self.s.colour(fill)
+        d = "".join("M" + "L".join(pt(q) for q in loop) + "Z" for loop in loops)
+        self.shapes[name] = dict(name=name, loops=loops, within=within)
+        self._put(layer, depth, f'<path id="{name}" d="{d}" fill="{paint}" fill-rule="evenodd"'
+                  + ("" if opacity >= 1 else f' fill-opacity="{num(opacity)}"') + "/>")
+
+    def symbol(self, key, xml, reach=1.0):
+        """Something to draw many times: its SVG, in its own coordinates about its own origin.
+        `reach` is how far from that origin it extends; the checks use it to hold instances
+        inside the shape they are placed on."""
+        self.symbols[key] = dict(xml=xml, reach=float(reach))
+        if self.instances:
+            self._def(key, f'<g id="{key}">{xml}</g>')
+        return key
+
+    def place(self, name, key, where, layer=None, depth=0.0, within=None):
+        """Instances of a symbol, as one group. where: [(matrix, opacity)], and a matrix is
+        (a, b, c, d, e, f) as SVG writes it: the symbol's point (x, y) lands on the page at
+        (a x + c y + e, b x + d y + f). Camera.affine() makes one for a flat thing lying
+        somewhere in three dimensions. `within` names the shape the instances sit on.
+
+        An instance that is not fully opaque is written inside a group that carries the
+        opacity. Written on the instance itself it is valid SVG, and cairosvg ignores it."""
+        if key not in self.symbols:
+            raise KeyError(f"no symbol called {key!r}")
+        if within is not None and within not in self.shapes:
+            raise KeyError(f"{name!r} is placed within {within!r}, which is not drawn yet")
+        layer = self.L_BODIES if layer is None else layer
+        body = []
+        for m, opacity in where:
+            how = f'transform="matrix({" ".join(fine(c) for c in m)})"'
+            faint = "" if opacity >= 1 else f' opacity="{num(opacity)}"'
+            if not self.instances:
+                body.append(f'<g {how}{faint}>{self.symbols[key]["xml"]}</g>')
+            elif faint:
+                body.append(f'<g{faint}><use xlink:href="#{key}" {how}/></g>')
+            else:
+                body.append(f'<use xlink:href="#{key}" {how}/>')
+        self.placed[name] = dict(name=name, key=key, where=[(tuple(m), o) for m, o in where],
+                                 within=within)
+        self._put(layer, depth, f'<g id="{name}">{"".join(body)}</g>')
 
     # ---- writing ---------------------------------------------------------------------------
     def hidden_by(self, label):

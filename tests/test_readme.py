@@ -52,8 +52,33 @@ class Readme(unittest.TestCase):
         self.says(f"{min(ratios):.1f} to {max(ratios):.1f} times the size")
         total = unittest.defaultTestLoader.discover(str(ROOT / "tests")).countTestCases()
         self.says(f"{total} tests, standard library only")
+        import test_earthrise
+        self.says(f"**{len(test_earthrise.FAULTS)} deliberate faults against the Earthrise scene**")
+        flat = [name for name, _, _ in check_scene(test_earthrise.earthrise.stage)][5:]
+        self.assertEqual(len(flat), 4)
+        for name in flat:
+            self.says("- " + name)
         st = example("protrusion").stage()
         self.assertEqual(sum(len(row) for mem in st.membranes for row in mem["rows"].values()), 616)
+
+    def test_what_it_says_of_earthrise_is_what_the_report_and_the_scene_say(self):
+        import test_earthrise
+        scene, st = test_earthrise.scene, test_earthrise.earthrise.stage()
+        measured = (ROOT / "docs" / "earthrise-measured.txt").read_text(encoding="utf-8")
+        fitted = f"{scene.LONGITUDE:.1f} E  {-scene.LATITUDE:.1f} S"
+        self.assertIn(fitted, measured)
+        self.says(f"{scene.LONGITUDE:.1f} E, {-scene.LATITUDE:.1f} S")
+        for number in ("4 km", "0.700", "0.677", "0.690", "0.689", "10.0 and 11.7 S"):
+            self.assertIn(number, measured, number)
+            self.says(number.replace(" and ", " to "))
+        self.says(f"{st.counts['clouds']:,} clouds, {st.counts['craters']} craters, "
+                  f"{st.counts['patches']} patches")
+        self.says(f"a stack of\n{len(scene.SHADE_LEVELS)} black shapes")
+        self.says(f"{scene.implied()['earth_above_horizon']:.1f} degrees up")
+        compared = (ROOT / "docs" / "earthrise-renderers.txt").read_text(encoding="utf-8")
+        worst = re.search(r"shapes \(no type\).*worst pixel (\d+) \(limit", compared).group(1)
+        self.says(f"agree on this scene to {worst} levels of 255")
+        self.assertIn("the two renderers agree on the shapes, on instances", compared)
 
     def test_the_version_is_the_same_in_both_places(self):
         toml = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
