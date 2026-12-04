@@ -1,0 +1,39 @@
+{
+  "differences": {
+    "photo_vs_blender": {
+      "columns": 1414,
+      "median_px": 2.1190957113050217,
+      "river_iou": 0.8940717813303772,
+      "rms_px": 6.335138568756827
+    },
+    "photo_vs_svg": {
+      "columns": 1414,
+      "median_px": 2.100736652759565,
+      "river_iou": 0.8755584424297316,
+      "rms_px": 6.33769065109315
+    },
+    "svg_vs_blender": {
+      "columns": 1940,
+      "median_px": 0.05922537666771177,
+      "river_iou": 0.9768631569879362,
+      "rms_px": 0.1876089483240545
+    }
+  },
+  "frame": [
+    2000,
+    1620
+  ],
+  "note": "Photo skyline differences omit fitted columns, not independent views. River mask was an input.",
+  "passed": true,
+  "river_area_share": [
+    0.09670648148148148,
+    0.09311913580246914,
+    0.09102993827160494
+  ],
+  "scene": "tetons",
+  "sha256": {
+    "blender_png": "469a6868d02ac8edaa7d906918c08fcc06c8f5d20acaaf623a3821db4e165fb7",
+    "generated_svg": "028ea9534d660978da91177118f86f1cfd884ce46cce60fbd971a1de5f9a8e76",
+    "photo_measured": "fd97e66b00762b25e21f49f2e0b4b55ff1d5e1d0092101773afdd4b4e821953d"
+  }
+}
