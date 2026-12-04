@@ -369,6 +369,10 @@ class TheBuilds(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertIn("report: both builds match the description", said)
         self.assertNotIn("STALE", said)
+        for name in ("SVG", "Blender"):
+            match = re.search(rf"{name}: average half-arm differs from the photograph on (\d+\.\d) %", said)
+            self.assertIsNotNone(match, said)
+            self.assertTrue(16 <= float(match[1]) <= 22, said)
 
     def test_a_build_that_is_off_is_reported(self):
         renderers_or_skip(self)

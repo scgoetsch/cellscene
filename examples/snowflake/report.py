@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """report.py -- the photograph, the description and the two builds, measured the same way.
 
-Four questions, kept apart:
+Five questions, kept apart:
 
   1. How regular is the crystal in the photograph?   Its six arms, arm by arm: how far each
      reaches, how far it is turned from its place, how much each of its two halves differs
@@ -14,6 +14,8 @@ Four questions, kept apart:
      description, moved, turned and blurred: its answers are known.
   4. Do the two builds show what the description says?   measure.py reads a render of the
      SVG and the Blender render; they must match the description, and each other.
+  5. How close is each render to the photograph?   Compare the measured, registered
+     half-arm profiles directly. This is a fit residual, not a fidelity threshold.
 
     python examples/snowflake/report.py [--blender PNG] [--save FILE]
 
@@ -24,6 +26,7 @@ could not be measured (it says what); nothing unmeasured is ever reported as a m
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -38,6 +41,7 @@ import measure  # noqa: E402
 import scene  # noqa: E402
 
 MEASURED = HERE / "reference" / "measured.json"
+PHOTO_SHA256 = "7387676c85584f3c3153dbf64fbb845c52ab71d264bb3bdaaacf419fda549bef"
 ACROSS = (0.5, 0.6, 0.7, 0.85, 0.9, 0.95)       # arm lengths out: where the arm's width is compared
 # What a build may differ from the description by. Section 3 says what the measuring itself
 # is good for; these are above that, and far inside what any of the faults in
@@ -151,7 +155,11 @@ def main(argv=None) -> int:
     say("(lengths in arm lengths, centre to tip, unless it says otherwise; a share 'of the ice' is")
     say(" an area as a share of the area of ice in the photograph's average half-arm)")
     say()
-    photo = measure_picture(HERE / "reference" / "SIA-SIA2013-09114.jpg", "the photograph", say, halves=True)
+    source = HERE / "reference" / "SIA-SIA2013-09114.jpg"
+    if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != PHOTO_SHA256:
+        say("report: the exact Smithsonian reference JPEG is missing or has changed")
+        return 2
+    photo = measure_picture(source, "the photograph", say, halves=True)
     svg, renderer = measure_svg(say)
     blender = measure_picture(a.blender, "the Blender render", say)
     if photo is None:
@@ -264,6 +272,16 @@ def main(argv=None) -> int:
     if svg:
         say(f"   The SVG was rendered by {renderer}; both pictures were read at {measure.WORK} px.")
     say("   The builds were fitted to nothing: they are measured. 'may be' is the limit for a build.")
+    say()
+    say("5. EACH BUILD AGAINST THE PHOTOGRAPH")
+    for name, reading in (("SVG", svg), ("Blender", blender)):
+        if reading is None:
+            say(f"   {name}: NOT MEASURED")
+        else:
+            error = scene.apart(photo["average"], reading["average"])
+            say(f"   {name}: average half-arm differs from the photograph on {100 * error:.1f} % of the ice.")
+    say("   Each image is aligned by its measured centre, orientation and arm length before comparison.")
+    say("   The model was fitted to the photo's average: this is not independent validation.")
     say()
     if unmeasured:
         say(f"report: {unmeasured} of the two builds could not be measured; no match is claimed")

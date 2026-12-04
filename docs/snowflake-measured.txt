@@ -66,4 +66,10 @@ Snowflake: the photograph, the description and the two builds
    The SVG was rendered by librsvg; both pictures were read at 1400 px.
    The builds were fitted to nothing: they are measured. 'may be' is the limit for a build.
 
+5. EACH BUILD AGAINST THE PHOTOGRAPH
+   SVG: average half-arm differs from the photograph on 17.9 % of the ice.
+   Blender: average half-arm differs from the photograph on 17.9 % of the ice.
+   Each image is aligned by its measured centre, orientation and arm length before comparison.
+   The model was fitted to the photo's average: this is not independent validation.
+
 report: both builds match the description
