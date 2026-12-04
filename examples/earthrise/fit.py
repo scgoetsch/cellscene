@@ -53,9 +53,15 @@ def target(measured):
             measured["sun_direction_deg"]]
 
 
-def predicted(x):
-    e = scene.expected(scene.make_camera(scene.HEAVENS, *x), scene.HEAVENS)
-    return target(e)
+def predicted(x, lens=None):
+    """The six numbers a camera with these settings would give. `lens` is (coefficients, the
+    frame's width on the film in mm) and, if wanted, where its axis meets the film: the camera
+    then bends the picture as that lens does (scene.Bent), and the Earth's circle is fitted to
+    the sunward arc as the measuring fits it."""
+    camera = scene.make_camera(scene.HEAVENS, *x)
+    if lens is None:
+        return target(scene.expected(camera, scene.HEAVENS))
+    return target(scene.expected(scene.Bent(camera, *lens), scene.HEAVENS, sunward=True))
 
 
 def solve(a, b):
@@ -72,12 +78,12 @@ def solve(a, b):
     return [m[i][n] / m[i][i] for i in range(n)]
 
 
-def fit(measured, start=None, say=None):
+def fit(measured, start=None, say=None, lens=None):
     want = target(measured)
     x = list(start or (110.0, -9.0, 270.0, -17.0, 0.0, 4.5))
     steps = (0.01, 0.01, 0.01, 0.01, 0.01, 0.001)
     for round_ in range(30):
-        got = predicted(x)
+        got = predicted(x, lens)
         miss = [w - g for w, g in zip(want, got)]
         worst = max(abs(m) for m in miss)
         if say:
@@ -88,7 +94,7 @@ def fit(measured, start=None, say=None):
         for i in range(6):
             y = x[:]
             y[i] += steps[i]
-            columns.append([(p - g) / steps[i] for p, g in zip(predicted(y), got)])
+            columns.append([(p - g) / steps[i] for p, g in zip(predicted(y, lens), got)])
         jac = [[columns[j][i] for j in range(6)] for i in range(6)]
         dx = solve(jac, miss)
         scale = min(1.0, 5.0 / max(abs(d) for d in dx[:5]))       # no step over 5 degrees
@@ -96,6 +102,30 @@ def fit(measured, start=None, say=None):
     else:
         raise RuntimeError("the fit did not settle")
     return x
+
+
+def pinhole_leaves_out(k, width, measured=None, axis=(0.0, 0.0)):
+    """What the fit would have found had the camera's lens bent the picture as a lens with these
+    coefficients does (scene.SISTER_LENSES), on a frame `width` mm wide on the film, the lens's
+    axis meeting the film `axis` mm across and down from the frame's centre.
+
+    The six numbers are fitted twice, each time with the Earth's circle fitted to the sunward
+    arc: through a lens that does not bend, and through this one. -> the focal length at the
+    centre of the frame that the bent camera has (in frame widths), how much longer the
+    pinhole's is (a share), where the spacecraft is put, and how far that is from where the
+    pinhole puts it (km on the Moon)."""
+    import math
+
+    import sky
+    measured = measured or photograph()
+    start = [getattr(scene, n) for n in NAMES]
+    plain = fit(measured, start, lens=(scene.NO_BEND, width))
+    bent = fit(measured, start, lens=(k, width, axis))
+    east = (bent[0] - plain[0]) * sky.cosd(plain[1])
+    return dict(focal=bent[5], pinhole_is_long_by=plain[5] / bent[5] - 1,
+                longitude=bent[0], latitude=bent[1],
+                moved_km=math.radians(math.hypot(east, bent[1] - plain[1])) * sky.MOON_RADIUS,
+                plain=plain, bent=bent)
 
 
 def datum():

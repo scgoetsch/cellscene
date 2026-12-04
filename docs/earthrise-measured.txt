@@ -53,12 +53,28 @@ Earthrise: the photograph, the description and the two builds
        Zeiss's data sheet for this design       248.4 mm   12.67 degrees   (the fit is 0.2 % under)
        NASA's index of the film names it        "250-mm"   12.59 degrees   (the fit is 0.5 % over)
    Neither is a measurement of the lens that flew. NASA's report on this photography (SP-201)
-   has "No specific tolerance information" for it, and says its calibrated focal length "may
-   differ very greatly from its designed value".
+   has "No specific tolerance information" for it. It records that the lens was calibrated on
+   the stars with this photograph's magazine (one 250-mm lens was carried) and does not give
+   the result. None was found (reference/README.md says where it was looked for).
+   What such a calibration gives is known from two other lenses of the design, calibrated on
+   the stars for Apollo 15's command-module cameras:
+       lens S/N 1016   calibrated 249.414 mm   at the frame's centre 247.07 mm   pincushion 1.15 % at 38 mm
+       lens S/N 1017   calibrated 249.650 mm   at the frame's centre 247.38 mm   pincushion 1.11 % at 38 mm
+       Zeiss's data sheet                             its focal length  248.4 mm    pincushion 1.07 % at 38 mm
+   A calibrated focal length is balanced against the lens's distortion over the whole frame, and
+   this lens stretches the picture toward its corners: the same lens is 0.9 % shorter at the centre.
+   The Earth's centre is 4.2 mm from the middle of NASA's copy, so the fit reads the centre. With the
+   camera bent as either of those lenses bends, the fit has 248.6 mm there where the pinhole has 248.8,
+   and the spacecraft 0.6 km from where the pinhole has it, at 113.9 E 11.1 S still.
+   That is 0.5 and 0.6 % over the two sister lenses' centre figures, and 0.1 % over Zeiss's sheet,
+   taking its focal length for the centre's. So this lens was not quite those two, or something is
+   unaccounted for. One thing not on record is where the lens was focused: set nearer than infinity
+   it is longer (0.1 % at 250 m), and a calibration on the stars is made at infinity.
    How well the film pins it. The scan falls from 90 to 10 % of the disc's value over 6.1 px, and the
    edge is read half way. Read a quarter or three quarters of the way instead, the lens is 249.3 or
    248.3 mm; with the circle fitted to a wider or a narrower arc of the edge, 248.7 to 249.1 mm.
    The data sheet's 248.4 mm is inside 248.3 to 249.3 mm; the name's 250 is outside.
+   The two sister lenses' centre figures, 247.1 and 247.4 mm, are both below it, with the camera bent as they bend.
    That range is what those choices of reading span, not a limit of error. Two things are taken
    on trust: that half the scan's value is half the light (the film's response is not known
    here), and the scan's scale across the film, which is its header's (the perforations check

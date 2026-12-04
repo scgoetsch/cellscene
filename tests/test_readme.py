@@ -100,6 +100,28 @@ class Readme(unittest.TestCase):
                      f"the maker's data sheet has {report.LENS_DATA_SHEET} mm",
                      f"moved from 12.52 to {lens['as_the_copy_reads']:.2f} degrees: away from the {lens['named']:.2f} that"):
             self.assertIn(said, flat, said)
+        # the fourth check: the lens's own calibration was not found, and what two sister lenses say
+        one, two = lens["sisters"]
+        both = lambda fmt, key: " and ".join(format(row[key], fmt) for row in (one, two))    # noqa: E731
+        more = sorted(100 * row["fit_over"] for row in (one, two))
+        shorter = [100 * (1 - row["centre"] / row["calibrated"]) for row in (one, two)]
+        self.assertEqual(f"{shorter[0]:.1f}", f"{shorter[1]:.1f}")
+        self.assertLess(max(abs(row["calibrated"] / report.LENS_NAMED - 1) for row in (one, two)), 0.003)
+        for said in (f"have {both('.3f', 'calibrated')} mm, balanced across the frame, and {both('.2f', 'centre')} mm "
+                     f"at the frame's centre",
+                     f"with the camera bent as they bend, the fit is {more[0]:.1f} and {more[1]:.1f} % over those",
+                     f"Their calibrated focal lengths are {both('.3f', 'calibrated')} mm",
+                     f"by {100 * one['pincushion']:.2f} and {100 * two['pincushion']:.2f} % at 38 mm from the centre "
+                     f"(the maker's sheet has {100 * report.LENS_DATA_SHEET_PINCUSHION[1]:.2f} %)",
+                     f"those two lenses are {both('.2f', 'centre')} mm: {shorter[0]:.1f} % shorter",
+                     f"the Earth is {lens['earth_from_centre_mm']:.0f} mm from the middle of the frame",
+                     f"the fit has {min(row['fit_centre_mm'] for row in (one, two)):.1f} mm there",
+                     f"spacecraft {max(row['moved_km'] for row in (one, two)):.1f} km from where the pinhole has it",
+                     f"That is {more[0]:.1f} and {more[1]:.1f} % over the two sister lenses and "
+                     f"{100 * lens['over_the_sheet']:.1f} % over the maker's sheet",
+                     "the sister lenses calibrate within 0.3 % of 250 mm"):
+            self.assertIn(said, flat, said)
+        self.assertNotIn("says its calibrated focal length", flat)       # withdrawn: it was a guess
         printed = re.sub(r"\s+", " ", measured)
         for line in (f"{film['copy']['width_mm']:.2f} mm of film wide, takes in {lens['fitted']:.2f} degrees",
                      f"so the lens was {lens['fitted_mm']:.1f} mm",
@@ -107,7 +129,12 @@ class Readme(unittest.TestCase):
                      f"is inside {low:.1f} to {high:.1f} mm; the name's 250 is outside",
                      f"With the copy's radius the fit is {lens['as_the_copy_reads']:.2f} degrees",
                      f"{100 * lens['flattening']:+.2f} % in its radius", f"sightings: {100 * lens['air']:+.2f} %",
-                     f"Together {100 * lens['together']:+.2f} %"):
+                     f"Together {100 * lens['together']:+.2f} %",
+                     f"the fit has {min(row['fit_centre_mm'] for row in (one, two)):.1f} mm there where the pinhole "
+                     f"has {lens['fitted_mm']:.1f}",
+                     f"That is {more[0]:.1f} and {more[1]:.1f} % over the two sister lenses' centre figures, and "
+                     f"{100 * lens['over_the_sheet']:.1f} % over Zeiss's sheet",
+                     "does not give the result. None was found"):
             self.assertIn(line, printed, line)
         when = scene.WHEN[3] * 3600
         self.says(f"{int(when // 3600)}:{int(when % 3600 // 60)}:{when % 60:.1f} UT")

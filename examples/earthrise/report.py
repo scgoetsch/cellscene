@@ -11,7 +11,9 @@ Four questions, kept apart:
      photograph; NASA published where it was, from the flight's own tracking.
   4. And the lens?   The fit gives the camera a field of view, from the size of the Earth on
      the film (limb.py) and the width of film NASA's copy shows (frame.py). NASA's index of
-     the film names the lens, and its maker's data sheet gives the design's focal length.
+     the film names the lens, its maker's data sheet gives the design's focal length, and
+     NASA's stellar calibrations of two other lenses of the design say what a
+     measured one looks like: this lens's own has not been found.
 
     python examples/earthrise/report.py [--blender PNG] [--save FILE]
 
@@ -52,6 +54,9 @@ MOON_GM = 4902.8             # km^3 / s^2: the Moon's mass times the constant of
 # Neither is a measurement of the lens that flew (reference/README.md has what SP-201 says).
 LENS_NAMED = 250.0
 LENS_DATA_SHEET = 248.4
+# The same sheet's curve of distortion, read off the printed plot at 38 mm from the centre: the
+# image lies that share farther out than "with perfectly distortion-free imaging (pincushion)".
+LENS_DATA_SHEET_PINCUSHION = (38.0, 0.0107)
 
 
 def measure_svg(say):
@@ -148,8 +153,10 @@ def lens(say, implied):
     say(f"       NASA's index of the film names it        \"{LENS_NAMED:.0f}-mm\"   {out['named']:.2f} degrees   "
         + against(out["named"]))
     say("   Neither is a measurement of the lens that flew. NASA's report on this photography (SP-201)")
-    say("   has \"No specific tolerance information\" for it, and says its calibrated focal length \"may")
-    say("   differ very greatly from its designed value\".")
+    say("   has \"No specific tolerance information\" for it. It records that the lens was calibrated on")
+    say("   the stars with this photograph's magazine (one 250-mm lens was carried) and does not give")
+    say("   the result. None was found (reference/README.md says where it was looked for).")
+    sisters(say, out, width)
     shares = edge["px_outward_by_share_of_the_way_from_sky_to_disc"]
     quarter, three = ((shares[k] - shares["0.5"]) / radius for k in ("0.25", "0.75"))
     arcs = [v / radius - 1 for v in edge["radius_px_by_half_arc_deg"].values()] + [0.0]
@@ -167,6 +174,12 @@ def lens(say, implied):
     say(f"   The data sheet's {LENS_DATA_SHEET:.1f} mm is "
         + ("inside" if low <= LENS_DATA_SHEET <= high else "OUTSIDE") + f" {low:.1f} to {high:.1f} mm; the name's "
         f"{LENS_NAMED:.0f} is " + ("inside" if low <= LENS_NAMED <= high else "outside") + ".")
+    # the same choices of reading, for a camera bent as a sister lens bends: the range moves with the fit
+    below = [s for s in out["sisters"] if s["centre"] < low * s["fit_centre_mm"] / fitted_mm]
+    out["sisters_below"] = len(below)
+    say("   The two sister lenses' centre figures, " + " and ".join(f"{s['centre']:.1f}" for s in out["sisters"])
+        + " mm, are " + {0: "inside it", 1: "one inside it and one below", 2: "both below it"}[len(below)]
+        + ", with the camera bent as they bend.")
     say("   That range is what those choices of reading span, not a limit of error. Two things are taken")
     say("   on trust: that half the scan's value is half the light (the film's response is not known")
     say("   here), and the scan's scale across the film, which is its header's (the perforations check")
@@ -194,6 +207,51 @@ def lens(say, implied):
         f"{min(moon['fall_from_10_to_90_percent_px'].values()):.1f} to "
         f"{max(moon['fall_from_10_to_90_percent_px'].values()):.1f} px.")
     return out
+
+
+def sisters(say, out, width):
+    """What a stellar calibration of a lens of this design gives (scene.SISTER_LENSES), and what
+    the fit has when the camera bends the picture as those lenses do. Adds to `out`."""
+    import math
+    at, sheet = LENS_DATA_SHEET_PINCUSHION
+    photo = fit.photograph()
+    off = math.hypot(photo["earth_centre"][0] - 0.5, photo["earth_centre"][1] - 0.5) * width
+    out["earth_from_centre_mm"] = off
+    out["sisters"] = []
+    say("   What such a calibration gives is known from two other lenses of the design, calibrated on")
+    say("   the stars for Apollo 15's command-module cameras:")
+    for name, calibrated, k in scene.SISTER_LENSES:
+        left = fit.pinhole_leaves_out(k, width, photo)
+        row = dict(lens=name, calibrated=calibrated, centre=scene.centre_focal(calibrated, k),
+                   pincushion=scene.pincushion(k, at), fit_centre_mm=left["focal"] * width,
+                   moved_km=left["moved_km"], longitude=left["longitude"], latitude=left["latitude"])
+        row["fit_over"] = row["fit_centre_mm"] / row["centre"] - 1
+        out["sisters"].append(row)
+        say(f"       lens {name}   calibrated {calibrated:.3f} mm   at the frame's centre {row['centre']:.2f} mm   "
+            f"pincushion {100 * row['pincushion']:.2f} % at {at:.0f} mm")
+    say(f"       Zeiss's data sheet                             its focal length  {LENS_DATA_SHEET:.1f} mm    "
+        f"pincushion {100 * sheet:.2f} % at {at:.0f} mm")
+    rows = out["sisters"]
+    say("   A calibrated focal length is balanced against the lens's distortion over the whole frame, and")
+    say("   this lens stretches the picture toward its corners: the same lens is "
+        f"{100 * (1 - rows[0]['centre'] / rows[0]['calibrated']):.1f} % shorter at the centre.")
+    say(f"   The Earth's centre is {off:.1f} mm from the middle of NASA's copy, so the fit reads the centre. "
+        "With the")
+    centres = sorted(r["fit_centre_mm"] for r in rows)
+    moved = sorted(r["moved_km"] for r in rows)
+    out["fit_centre_mm"] = centres[-1]
+    say(f"   camera bent as either of those lenses bends, the fit has {centres[0]:.1f} mm there where the pinhole has "
+        f"{out['fitted_mm']:.1f},")
+    say(f"   and the spacecraft {moved[-1]:.1f} km from where the pinhole has it, at "
+        f"{rows[0]['longitude']:.1f} E {-rows[0]['latitude']:.1f} S still.")
+    overs = sorted(100 * r["fit_over"] for r in rows)
+    out["over_the_sheet"] = centres[-1] / LENS_DATA_SHEET - 1
+    say(f"   That is {overs[0]:.1f} and {overs[1]:.1f} % over the two sister lenses' centre figures, and "
+        f"{100 * out['over_the_sheet']:.1f} % over Zeiss's sheet,")
+    say("   taking its focal length for the centre's. So this lens was not quite those two, or something is")
+    out["longer_at_250_m"] = LENS_DATA_SHEET / 250e3
+    say("   unaccounted for. One thing not on record is where the lens was focused: set nearer than infinity")
+    say(f"   it is longer ({100 * out['longer_at_250_m']:.1f} % at 250 m), and a calibration on the stars is made at infinity.")
 
 
 def main(argv=None) -> int:

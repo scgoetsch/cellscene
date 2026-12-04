@@ -664,5 +664,181 @@ class TheLimb(unittest.TestCase):
                                    delta=0.3)                # NASA's copy is a JPEG: decoders differ a little
 
 
+class TheLens(unittest.TestCase):
+    """No measurement of the lens that flew was found. scene.SISTER_LENSES are NASA's stellar
+    calibrations of two other lenses of the design; these hold what such a calibration
+    means, the camera that bends as it says, and what the fit makes of that."""
+
+    ZEISS = ((10, 0.0006), (20, 0.0025), (30, 0.0065), (38, 0.0107))     # read off the sheet's curve
+    CORNER = 38.9                                                        # mm: half across a 55 mm frame
+
+    def setUp(self):
+        self.width = json.loads((HERE / "reference" / "frame.json").read_text())["copy"]["width_mm"]
+
+    @staticmethod
+    def correction(k, r):
+        return sum(c * r ** (2 * i + 1) for i, c in enumerate(k))
+
+    def test_a_calibrated_focal_length_is_balanced_and_the_centre_is_shorter(self):
+        self.assertEqual(len(scene.SISTER_LENSES), 2)
+        for _, calibrated, k in scene.SISTER_LENSES:
+            # balanced: the correction is as far one way as the other across the frame, and a
+            # eighth of a millimetre at most, where unbalanced it would reach nearly half a millimetre
+            sizes = [self.correction(k, r / 10) for r in range(0, int(self.CORNER * 10) + 1)]
+            self.assertAlmostEqual(max(sizes), -min(sizes), delta=0.04)
+            self.assertLess(max(sizes), 0.13)
+            self.assertGreater(abs(self.correction(k[:1] + (0.0,) * 3, self.CORNER)
+                                   - self.correction(k, self.CORNER)), 0.4)
+            centre = scene.centre_focal(calibrated, k)
+            self.assertAlmostEqual(centre, calibrated / (1 + k[0]), places=12)
+            self.assertTrue(247.0 < centre < 247.5, centre)
+            self.assertTrue(249.4 < calibrated < 249.7, calibrated)
+            self.assertAlmostEqual(calibrated / centre - 1, 0.0093, delta=0.0003)
+            # the two ways of saying where a point lands are one: by the calibrated focal length
+            # and the correction, or by the centre's focal length and the pincushion
+            for r in (4.0, 10.0, 20.0, 30.0, 38.0):
+                tangent = (r + self.correction(k, r)) / calibrated
+                self.assertAlmostEqual(r / (centre * (1 + scene.pincushion(k, r))), tangent, places=14)
+
+    def test_they_bend_the_way_and_as_much_as_the_makers_sheet_says(self):
+        self.assertEqual(report.LENS_DATA_SHEET_PINCUSHION, self.ZEISS[-1])
+        for _, _, k in scene.SISTER_LENSES:
+            last = 0.0
+            for r, sheet in self.ZEISS:
+                bent = scene.pincushion(k, r)
+                self.assertGreater(bent, last)                     # outward, and more so farther out
+                self.assertAlmostEqual(bent, sheet, delta=0.0012)
+                last = bent
+            # read the other way round the same numbers are a barrel, and no lens of this design
+            flipped = tuple(-c for c in k)
+            self.assertLess(scene.pincushion(flipped, 38.0), -0.01)
+            self.assertGreater(scene.centre_focal(249.5, flipped), 251.5)
+        # what reference/README.md prints of them
+        page = " ".join((HERE / "reference" / "README.md").read_text(encoding="utf-8").split())
+        for (name, calibrated, k), word in zip(scene.SISTER_LENSES, ("0.09, 0.35, 0.75 and 1.15 % (lens 1016)",
+                                                                     "0.08, 0.33, 0.72 and 1.11 % (lens 1017)")):
+            shares = [f"{100 * scene.pincushion(k, r):.2f}" for r, _ in self.ZEISS]
+            self.assertEqual(f"{', '.join(shares[:3])} and {shares[3]} % (lens {name[-4:]})", word)
+            self.assertIn(word, page)
+            self.assertIn(f"{calibrated:.3f} ± 0.014 mm", page)
+            for c in k:
+                digits = f"{c:+.7e}"                       # +9.4729120e-03 -> +0.9472912 x 10^-2
+                mantissa, exponent = digits.split("e")
+                shown = f"{float(mantissa) / 10:+.7f} x 10^{int(exponent) + 1}"
+                self.assertIn(shown, page, shown)
+        self.assertIn("+0.06, +0.25, +0.65 and +1.07 %", page)
+        self.assertIn(" and ".join(f"{c * (1 + k[0]):.1f}" for _, c, k in scene.SISTER_LENSES) + " mm at the centre",
+                      page)
+        self.assertIn(" and ".join(f"{scene.centre_focal(c, k):.2f}" for _, c, k in scene.SISTER_LENSES)
+                      + " mm for the two lenses above", " ".join(page.split()))
+
+    def test_a_bent_camera_puts_a_point_where_the_calibration_says(self):
+        for _, calibrated, k in scene.SISTER_LENSES:
+            plain = scene.make_camera(scene.HEAVENS, 113.9, -11.1, 268.7, -16.2, -6.0,
+                                      scene.centre_focal(calibrated, k) / self.width)
+            cam = scene.Bent(plain, k, self.width)
+            mm = self.width / scene.FRAME
+            for across, up in ((0.0, 0.0), (0.01, 0.0), (0.04, 0.03), (-0.07, 0.05), (0.08, -0.09)):
+                d = view3d.vadd(plain.forward, view3d.vadd(view3d.vmul(plain.right, across),
+                                                           view3d.vmul(plain.up, up)))
+                x, y, _ = cam.project_direction(d)
+                r = math.hypot(x - cam.cx, y - cam.cy) * mm
+                self.assertAlmostEqual(r + self.correction(k, r), calibrated * math.hypot(across, up), places=9)
+                straight = plain.project_direction(d)
+                self.assertGreaterEqual(r, math.hypot(straight[0] - cam.cx, straight[1] - cam.cy) * mm - 1e-12)
+                if across or up:                                   # along the same line from the centre
+                    self.assertAlmostEqual(math.atan2(y - cam.cy, x - cam.cx),
+                                           math.atan2(straight[1] - cam.cy, straight[0] - cam.cx), places=12)
+            self.assertIsNone(cam.project_direction(view3d.vmul(plain.forward, -1.0)))
+
+    def test_a_lens_that_does_not_bend_is_the_pinhole(self):
+        plain = scene.camera()
+        for k in (scene.NO_BEND, (0.0095, 0.0, 0.0, 0.0)):         # the first term alone only renames the lens
+            cam = scene.Bent(plain, k, self.width)
+            for point in ((0.0, 0.0, 0.0), scene.HEAVENS.moon, (4000.0, -3000.0, 2000.0)):
+                for a, b in zip(cam.project(point), plain.project(point)):
+                    self.assertAlmostEqual(a, b, places=9)
+            left = fit.pinhole_leaves_out(k, self.width)
+            self.assertAlmostEqual(left["pinhole_is_long_by"], 0.0, places=9)
+            self.assertAlmostEqual(left["moved_km"], 0.0, places=6)
+        # and the circle fitted to the sunward arc, as the measuring fits it, in place of the
+        # whole edge moves the pinhole's own fit by a hundredth of a percent and 20 metres
+        held = [getattr(scene, name) for name in fit.NAMES]
+        self.assertAlmostEqual(left["plain"][5] / held[5], 1.0, delta=2e-4)
+        self.assertNotAlmostEqual(left["plain"][5] / held[5], 1.0, delta=2e-5)
+        for a, b in zip(left["plain"][:5], held[:5]):
+            self.assertAlmostEqual(a, b, delta=0.001)
+
+    def test_bent_as_the_sisters_bend_the_fit_is_a_shade_shorter_and_stays_put(self):
+        photo = fit.photograph()
+        for _, calibrated, k in scene.SISTER_LENSES:
+            left = fit.pinhole_leaves_out(k, self.width, photo)
+            for want, got in zip(fit.target(photo), fit.predicted(left["bent"], (k, self.width))):
+                self.assertAlmostEqual(want, got, places=8)        # it is a fit: exact
+            self.assertTrue(0.0003 < left["pinhole_is_long_by"] < 0.0012, left["pinhole_is_long_by"])
+            self.assertLess(left["moved_km"], 1.0)
+            self.assertGreater(left["moved_km"], 0.3)
+            centre = left["focal"] * self.width
+            over = centre / scene.centre_focal(calibrated, k) - 1
+            self.assertTrue(0.004 < over < 0.007, over)            # this lens was not quite its sisters
+            self.assertLess(abs(centre / report.LENS_DATA_SHEET - 1), 0.002)
+        # a lens that bent twice as much would move the fit about twice as far
+        _, _, k = scene.SISTER_LENSES[0]
+        twice = fit.pinhole_leaves_out(k[:1] + tuple(2 * c for c in k[1:]), self.width, photo)
+        once = fit.pinhole_leaves_out(k, self.width, photo)
+        self.assertAlmostEqual(twice["pinhole_is_long_by"] / once["pinhole_is_long_by"], 2.0, delta=0.15)
+        # where the lens's axis meets the film is taken, not known: 0.7 mm any way from the middle
+        # of the copy moves the answers by what reference/README.md says, and no more
+        focal, moved = [], []
+        for axis in ((0.7, 0.0), (-0.7, 0.0), (0.0, 0.7), (0.0, -0.7), (0.5, 0.5), (-0.5, -0.5)):
+            off = fit.pinhole_leaves_out(k, self.width, photo, axis)
+            focal.append(abs(off["focal"] / once["focal"] - 1))
+            moved.append(abs(off["moved_km"] - once["moved_km"]))
+        self.assertTrue(0.00015 < max(focal) < 0.00025, max(focal))
+        self.assertTrue(0.15 < max(moved) < 0.25, max(moved))
+        page = " ".join((HERE / "reference" / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn("the answers move by 0.02 % and 0.2 km", page)
+
+    def test_the_horizon_cannot_show_the_bend(self):
+        photo = fit.photograph()
+        plain = scene.expected(scene.camera(), scene.HEAVENS)["horizon_bow"]
+        page = " ".join((HERE / "reference" / "README.md").read_text(encoding="utf-8").split())
+        bows = []
+        for _, _, k in scene.SISTER_LENSES:
+            left = fit.pinhole_leaves_out(k, self.width, photo)
+            cam = scene.Bent(scene.make_camera(scene.HEAVENS, *left["bent"]), k, self.width)
+            bows.append(scene.expected(cam, scene.HEAVENS, sunward=True)["horizon_bow"])
+        self.assertGreater(min(bows), plain)                       # a pincushion bows it more
+        self.assertIn(f"bow it by {plain:.4f} of the frame's width and a lens like the two above by {min(bows):.4f}",
+                      page)
+        self.assertIn(f"bows by {photo['horizon_bow']:.4f}", page)
+        # and the photograph's skyline is real ground: its bow is off the smooth Moon's by several
+        # times what the lens adds, so it tests neither
+        self.assertGreater(abs(photo["horizon_bow"] - plain), 3 * (max(bows) - plain))
+        implied = scene.implied()
+        km = math.radians(report.view(scene.FOCAL) / scene.FRAME) * implied["horizon_distance"]
+        self.assertIn(f"a pixel there is {km:.2f} km of height", page)
+
+    def test_the_report_says_what_was_found_and_what_was_not(self):
+        said = []
+        out = report.lens(said.append, scene.implied())
+        text = " ".join(" ".join(said).split())
+        self.assertEqual([row["lens"] for row in out["sisters"]], [name for name, _, _ in scene.SISTER_LENSES])
+        for row, (_, calibrated, k) in zip(out["sisters"], scene.SISTER_LENSES):
+            self.assertIn(f"calibrated {calibrated:.3f} mm at the frame's centre {row['centre']:.2f} mm "
+                          f"pincushion {100 * row['pincushion']:.2f} % at 38 mm", text)
+            self.assertAlmostEqual(row["fit_over"], row["fit_centre_mm"] / scene.centre_focal(calibrated, k) - 1,
+                                   places=12)
+        self.assertTrue(3.5 < out["earth_from_centre_mm"] < 4.8)
+        self.assertLess(out["earth_from_centre_mm"], 0.2 * self.CORNER)      # so the fit reads the centre
+        self.assertEqual(out["sisters_below"], 2)
+        self.assertIn("both below it", text)
+        self.assertIn("does not give the result. None was found", text)
+        self.assertIn("one 250-mm lens was carried", text)
+        self.assertNotIn("may differ very greatly", text)          # a guess in the source, not a finding
+        self.assertAlmostEqual(out["longer_at_250_m"], 0.001, delta=0.0001)
+        self.assertLess(out["fit_centre_mm"], out["fitted_mm"])
+
+
 if __name__ == "__main__":
     unittest.main()

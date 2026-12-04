@@ -54,6 +54,18 @@ HORIZON_HEIGHT = 18.2       # km: the edge a picture shows is the air's. This fl
                             # from 32.8 to 18.2 kilometers" (Mission Report, pages 6-41 and 6-42)
 SUNWARD_ARC = 0.25          # measure.py and limb.py fit their circle to the edge where the cosine
                             # of the angle from the sunward side is more than this
+# One thing a pinhole leaves out of the whole picture: a lens bends it. No measurement of the lens
+# that flew has been found (reference/README.md). NASA's stellar calibrations of two other lenses
+# of the design, made for Apollo 15's command-module cameras, are printed, and these are their
+# numbers: the lens, its calibrated focal length in mm, and the coefficients K1, K3, K5, K7 of
+# the correction K1 r + K3 r^3 + K5 r^5 + K7 r^7 (mm) that, added to a point's distance r from the
+# frame's centre, puts it where a pinhole of the calibrated focal length would have. Not drawn:
+# fit.pinhole_leaves_out() says what such a lens would change in the fit.
+SISTER_LENSES = (
+    ("S/N 1016", 249.414, (0.9472912e-2, -0.9123677e-5, 0.8352030e-9, 0.4794406e-23)),
+    ("S/N 1017", 249.650, (0.9193490e-2, -0.8474799e-5, 0.5546985e-9, -0.7674422e-24)),
+)
+NO_BEND = (0.0, 0.0, 0.0, 0.0)
 
 # ---- FITTED (fit.py prints these from reference/measured.json and reference/limb.json) ----------
 LONGITUDE = 113.922          # degrees east on the Moon, of the point under the spacecraft
@@ -116,12 +128,33 @@ def line_through(pts, x_at):
     return my + slope * (x_at - mx), slope
 
 
-def expected(camera, heavens):
+def sunward_circle(camera, heavens, pts):
+    """The circle measure.py and limb.py would fit to these points of the Earth's edge: to the
+    arc of them on the sunward side -> (cx, cy, r)."""
+    sun, sight = heavens.toward_sun(), unit3(camera.position)
+    a = camera.project((0.0, 0.0, 0.0))
+    b = camera.project(vmul(unit3(vsub(sun, vmul(sight, dot(sun, sight)))), sky.EARTH_RADIUS))
+    sunward = math.atan2(b[1] - a[1], b[0] - a[0])
+    cx, cy, r = circle_through(pts)
+    for _ in range(4):
+        cx, cy, r = circle_through([q for q in pts if math.cos(
+            math.atan2(q[1] - cy, q[0] - cx) - sunward) > SUNWARD_ARC])
+    return cx, cy, r
+
+
+def expected(camera, heavens, sunward=False):
     """What measure.py should find in a picture taken by this camera: the same six numbers, as
-    fractions of the frame's width, worked out from the geometry alone."""
+    fractions of the frame's width, worked out from the geometry alone. A pinhole draws a
+    sphere's edge so nearly a circle that the circle is fitted to all of it (fitted to the
+    sunward arc, as the measuring fits it, the focal length comes out 0.01 % shorter);
+    `sunward` fits it to that arc, which matters once a lens has bent the edge."""
     x0, y0, x1, y1 = camera.box
     w = x1 - x0
-    cx, cy, r = circle_through(sphere_outline(camera, (0.0, 0.0, 0.0), sky.EARTH_RADIUS, 180))
+    if sunward:
+        cx, cy, r = sunward_circle(camera, heavens,
+                                   sphere_outline(camera, (0.0, 0.0, 0.0), sky.EARTH_RADIUS, 720))
+    else:
+        cx, cy, r = circle_through(sphere_outline(camera, (0.0, 0.0, 0.0), sky.EARTH_RADIUS, 180))
     # the smooth Moon's edge, read at the columns measure.py reads the photograph's horizon at
     # (read at its own sample points instead, the line would jump as points entered the frame)
     limb = moon_limb(camera, heavens)
@@ -133,6 +166,12 @@ def expected(camera, heavens):
         (xa, ya), (xb, yb) = limb[at], limb[at + 1]
         columns.append((x, ya + (yb - ya) * (x - xa) / (xb - xa)))
     hy, slope = line_through(columns, (x0 + x1) / 2)
+    # the bow, as measure.py reads it: how far the middle third of the horizon stands above the
+    # line through all of it, against the outer thirds
+    off = [y - (hy + slope * (x - (x0 + x1) / 2)) for x, y in columns]
+    third = len(off) // 3
+    bow = (sum(off[:third] + off[-third:]) / (2 * third)
+           - sum(off[third:-third]) / (len(off) - 2 * third))
     # which way the Sun lies on the picture: from the Earth's centre toward the part of the
     # Sun's direction that is square to the line of sight
     sun = heavens.toward_sun()
@@ -154,7 +193,7 @@ def expected(camera, heavens):
     ratio = sorted(ratios)[len(ratios) // 2]
     return dict(earth_centre=[(cx - x0) / w, (cy - y0) / w], earth_radius=r / w,
                 horizon_at_centre=[0.5, (hy - y0) / w],
-                horizon_tilt_deg=math.degrees(math.atan(slope)),
+                horizon_tilt_deg=math.degrees(math.atan(slope)), horizon_bow=bow / w,
                 sun_direction_deg=math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0])),
                 terminator_ratio=ratio, lit_fraction=(1 + ratio) / 2)
 
@@ -182,21 +221,59 @@ def sphere_leaves_out(camera, heavens, n=3600):
         return out
 
     def fitted(pts):
-        sun, sight = heavens.toward_sun(), unit3(camera.position)
-        a = camera.project((0.0, 0.0, 0.0))
-        b = camera.project(vmul(unit3(vsub(sun, vmul(sight, dot(sun, sight)))), sky.EARTH_RADIUS))
-        sunward = math.atan2(b[1] - a[1], b[0] - a[0])
-        cx, cy, r = circle_through(pts)
-        for _ in range(4):
-            cx, cy, r = circle_through([q for q in pts if math.cos(
-                math.atan2(q[1] - cy, q[0] - cx) - sunward) > SUNWARD_ARC])
-        return r
+        return sunward_circle(camera, heavens, pts)[2]
 
     sphere = fitted(edge(sky.EARTH_RADIUS, sky.EARTH_RADIUS))
     flattening = fitted(edge(*EARTH_FIGURE)) / sphere - 1
     air = fitted(edge(sky.EARTH_RADIUS + HORIZON_HEIGHT, sky.EARTH_RADIUS + HORIZON_HEIGHT)) / sphere - 1
     both = fitted(edge(EARTH_FIGURE[0] + HORIZON_HEIGHT, EARTH_FIGURE[1] + HORIZON_HEIGHT)) / sphere - 1
     return dict(flattening=flattening, air=air, together=both)
+
+
+def bend(k, r):
+    """The share by which a lens with these coefficients (SISTER_LENSES) corrects a point r mm
+    from the frame's centre, over and above its first term: K3 r^2 + K5 r^4 + K7 r^6, as a
+    share of what the centre of the frame gets."""
+    return sum(c * r ** (2 * i) for i, c in enumerate(k[1:], 1)) / (1 + k[0])
+
+
+def centre_focal(calibrated, k):
+    """The focal length such a lens has at the centre of the frame, mm. A calibrated focal
+    length is balanced against the lens's distortion across the whole frame, so that the
+    corrections are as small as they can be made everywhere at once; the first term of the
+    correction, K1 r, is what that balancing put in."""
+    return calibrated / (1 + k[0])
+
+
+def pincushion(k, r):
+    """How much farther from the frame's centre, as a share, such a lens puts a point r mm out
+    than a pinhole of its centre focal length would. Positive: the picture is stretched toward
+    its corners."""
+    return 1 / (1 + bend(k, r)) - 1
+
+
+class Bent(Camera):
+    """A camera whose lens bends the picture as a calibrated lens does. Its focal length is the
+    lens's at the centre of the frame, `width` is the frame's width on the film in mm, and
+    `axis` is where the lens's axis meets the film: mm across and down from the frame's centre,
+    which is where it is taken to be. Only where a point lands is bent (project,
+    project_direction): enough for expected(), and nothing is drawn with it."""
+
+    def __init__(self, camera, k, width, axis=(0.0, 0.0)):
+        Camera.__init__(self, camera.position, camera.right, camera.up, camera.forward,
+                        camera.focal, camera.box)
+        self.k, self.mm = tuple(k), width / (camera.box[2] - camera.box[0])
+        self.ax, self.ay = self.cx + axis[0] / self.mm, self.cy + axis[1] / self.mm
+
+    def project_direction(self, d):
+        p = Camera.project_direction(self, d)
+        if p is None:
+            return None
+        pinhole = out = math.hypot(p[0] - self.ax, p[1] - self.ay) * self.mm
+        for _ in range(8):                  # the lens puts it where out * (1 + bend) = pinhole
+            out = pinhole / (1 + bend(self.k, out))
+        s = out / pinhole if pinhole else 1.0
+        return (self.ax + (p[0] - self.ax) * s, self.ay + (p[1] - self.ay) * s, p[2])
 
 
 def phase_angle(camera, heavens):

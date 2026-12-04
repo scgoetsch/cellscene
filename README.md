@@ -228,7 +228,7 @@ given ([the full report](docs/earthrise-measured.txt), written by
 | Where the spacecraft was | Fitted from the photograph alone: 113.9 E, 11.1 S. NASA, from the flight's tracking: 113.8 E, 11.2 S. That is 4 km apart on the ground. Read at other brightness levels the photograph's sunlit side gives 10.0 to 11.7 S, so it pins the latitude to about a degree and the closeness of the match is partly luck. NASA's page does not say what moment it took the photograph to be; the spacecraft crossed a degree of longitude every 20 seconds |
 | The Earth's phase | From the date alone, 0.700 of the disc is sunlit. The photograph reads 0.677, the SVG 0.691, the Blender render 0.690: a picture reads less than the geometry, because light fades toward a terminator |
 | NASA's caption | "The sunset terminator crosses Africa", "the South Pole is ... near the left end of the terminator", the Americas sunlit: all three follow from the description. Its "about five degrees above the lunar horizon" does not: the Earth's centre is 3.3 degrees up |
-| The lens | On the film the Earth's radius is 4.188 mm (the 16-bit scan of the strip, its pixel size checked on the film's own perforations). The Earth is 6371 km in radius and was 378,654 km away, so the lens was 248.8 mm, and NASA's copy, 55.14 mm of film wide, takes in 12.65 degrees. Zeiss's data sheet for this design gives 248.4 mm, 12.67 degrees: the fit is 0.2 % under. NASA's index of the film names the lens "250-mm", 12.59 degrees: 0.5 % over. Neither is a measurement of the lens that flew. Read a quarter or three quarters of the way down the Earth's edge instead of half, or with the circle fitted to another arc of it, the lens is 248.3 to 249.3 mm |
+| The lens | On the film the Earth's radius is 4.188 mm (the 16-bit scan of the strip, its pixel size checked on the film's own perforations). The Earth is 6371 km in radius and was 378,654 km away, so the lens was 248.8 mm, and NASA's copy, 55.14 mm of film wide, takes in 12.65 degrees. Zeiss's data sheet for this design gives 248.4 mm, 12.67 degrees: the fit is 0.2 % under. NASA's index of the film names the lens "250-mm", 12.59 degrees: 0.5 % over. Neither is a measurement of the lens that flew. Read a quarter or three quarters of the way down the Earth's edge instead of half, or with the circle fitted to another arc of it, the lens is 248.3 to 249.3 mm. NASA calibrated this lens on the stars and did not print the result; it was not found. Its calibrations of two other lenses of the design, for Apollo 15, have 249.414 and 249.650 mm, balanced across the frame, and 247.07 and 247.38 mm at the frame's centre, which is where the Earth is: with the camera bent as they bend, the fit is 0.5 and 0.6 % over those |
 | The two builds | Measured the way the photograph was, both put the Earth's centre, its radius and the horizon within 0.0006 of the frame's width of where the description says (under a pixel at 1500 px), the horizon's tilt within 0.05 degrees and the Sun's direction within 0.2 |
 | The two cameras | Blender's own camera and this package's put 70 points within 0.01 px of each other on a 1500 px frame |
 
@@ -263,11 +263,31 @@ scan of the film is at about a hundredth of the disc's value, and the film has a
 that strength round the Earth. The copy had been read 1.2 % outside the edge, in the glow. A render has no glow, so
 the same level was the edge in one picture and the glow in the other: "measured the same way"
 was not the same measurement. The Earth's radius is now read on the 16-bit scan of the film,
-half way down its edge, and the fit has 12.65 degrees. And "250 mm" is the lens's name. NASA's
-own report on this photography says its calibrated focal length "may differ very greatly from
-its designed value"; the maker's data sheet has 248.4 mm. The film cannot show the air directly
+half way down its edge, and the fit has 12.65 degrees. And "250 mm" is the lens's name; the
+maker's data sheet has 248.4 mm. The film cannot show the air directly
 either: blue reads larger than red, as air would have it, but the Moon's edge in the same rows
 of the scan, which has no air, puts the colours as far apart.
+
+A fourth check went looking for a measurement of the lens itself. NASA's report says the lens
+was calibrated on the stars with this photograph's magazine, and does not give the result. It
+was not found ([where it was looked for](examples/earthrise/reference/README.md)). What turned
+up is a calibration of two other lenses of the design, made for the same laboratory for Apollo
+15, and it changes what "the focal length" of this lens means. Their calibrated focal lengths are
+249.414 and 249.650 mm. But a calibrated focal length is balanced against the lens's distortion
+across the whole frame, and this design stretches the picture toward its corners, by 1.15 and
+1.11 % at 38 mm from the centre (the maker's sheet has 1.07 %). At the centre of the frame those
+two lenses are 247.07 and 247.38 mm: 0.9 % shorter. The description's camera is a pinhole and
+bends nothing, and the Earth is 4 mm from the middle of the frame, so the fit reads the
+centre. With the camera bent as those lenses bend, the fit has 248.6 mm there, and puts the
+spacecraft 0.6 km from where the pinhole has it. That is 0.5 and 0.6 % over the two sister
+lenses and 0.1 % over the maker's sheet: the lens that flew in 1968 was not quite those two, or
+something is still unaccounted for. Where the lens was focused is not on record, and set
+nearer than infinity it is longer. One sentence of the account above is withdrawn. NASA's
+report was quoted here as saying that this lens's calibrated focal length "may differ very
+greatly from its designed value". That was one author's guess at why two photographs would not
+make a stereo model, offered beside two others, and the sister lenses calibrate within 0.3 % of
+250 mm. Of his guesses the one they bear out is the second: "the lens may cause large
+distortions".
 
 The SVG holds no image, filter, mask or clipping path. The Earth's falling light is a stack of
 20 black shapes, each the part of the face where the Sun stands lower than some height; each
@@ -330,10 +350,11 @@ gradients, `<use>`, strokes, text layout), not of two rasterisers.
 | librsvg 2.58.4 | measured the same way: the same numbers |
 | cairosvg 2.9.1 with librsvg 2.58.0 (Ubuntu 24.04, the CI machine) | measured on every push; on 2026-12-03, the same numbers |
 | Adobe Illustrator | files written by this code were opened by the author and reported to work; the version was not recorded and nothing was measured |
-| A web browser | the same |
+| A web browser | the same; and on 2026-12-04 the author opened `examples/earthrise/earthrise.svg` in a browser and reported that it works. Which browser and which version were not recorded, and nothing was measured |
 | Inkscape, Affinity Designer, a print or CMYK workflow | not tested |
 
-The Illustrator and browser reports are of an earlier set of scenes, not of the examples here.
+The Illustrator report and the first browser report are of an earlier set of scenes, not of the
+examples here. There is no report of the Earthrise file in Illustrator.
 
 ## Tests
 
@@ -341,7 +362,7 @@ The Illustrator and browser reports are of an earlier set of scenes, not of the 
 python -m unittest discover -s tests
 ```
 
-110 tests, standard library only; the 20 that need a renderer, Pillow, numpy, Blender or
+117 tests, standard library only; the 20 that need a renderer, Pillow, numpy, Blender or
 a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
 missing renderer, Pillow or numpy is a failure instead. Among them:
 
