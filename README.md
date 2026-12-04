@@ -318,6 +318,10 @@ python examples/earthrise/limb.py ROWS                                    # need
 The photograph is NASA's and is not under this repository's licence; see
 [examples/earthrise/reference/README.md](examples/earthrise/reference/README.md).
 
+## More photographs as scenes
+
+- [Bentley's snow crystal No. 842](examples/snowflake/README.md): one half-arm instanced twelve times, as an editable SVG and a Blender relief. The comparison measures the repeatable outline rather than trying to reproduce transmitted light through ice.
+
 ## Two renderers, measured
 
 `python -m cellscene renderers SCENE.py` draws a scene with cairosvg and with librsvg and compares
@@ -362,7 +366,7 @@ examples here. There is no report of the Earthrise file in Illustrator.
 python -m unittest discover -s tests
 ```
 
-117 tests, standard library only; the 20 that need a renderer, Pillow, numpy, Blender or
+143 tests, standard library only; the 30 that need a renderer, Pillow, numpy, Blender or
 a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
 missing renderer, Pillow or numpy is a failure instead. Among them:
 
