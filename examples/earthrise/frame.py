@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""frame.py -- how much of the film frame NASA's copy shows, and what the record makes of it.
+"""frame.py -- how much of the film frame NASA's copy shows, in millimetres.
 
-fit.py gives the camera a field of view from the photograph alone. The record gives one too:
-NASA's frame index says which lens was on the camera, and a lens and a width of film make an
-angle. This measures the width of film, on a scan of the whole strip:
+fit.py gives the camera a field of view from the photograph alone. A lens and a width of film
+make an angle too, so to hold the fit against a lens (report.py, section 4) the width of film
+has to be known. This measures it, on a scan of the whole strip:
 
   the scan's pixel   checked against the film's own perforations, which are a ruler
   the frame          its two edges along the film, where the lunar surface runs up to them
   NASA's copy        laid on the scan, Earth on Earth, at the scale and turn that put its lunar
                      horizon on the scan's: so how many millimetres of film the copy is wide
-  the Earth's edge   its radius in NASA's copy read four ways, and the field of view fit.py
-                     would have found from each: how closely the photograph can pin the lens
+
+Where the Earth's edge is on the film is limb.py's question, on the full-size scan.
 
     python examples/earthrise/frame.py STRIP.png [--save FILE.json]
 
@@ -30,7 +30,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 PHOTO = HERE / "reference" / "AS08-14-2383.jpg"
-MEASURED = HERE / "reference" / "measured.json"
 STRIP_URL = "https://tothemoon.im-ldi.com/data_a70/AS08/extra/AS08-14-2383.med.png"
 
 # From the header of the raw scan itself (.../data_a70/AS08/raw/AS08-14-2383.tif, 1.36 GB; its
@@ -39,7 +38,6 @@ STRIP_URL = "https://tothemoon.im-ldi.com/data_a70/AS08/extra/AS08-14-2383.med.p
 RAW_PIXELS = (14161, 16021)
 RAW_PER_CM = (2117742866 / 1048575, 2117832681 / 1048575)
 
-LENS = 250.0                   # mm: NASA SP-201, table A-IV, frame AS8-14-2383
 PITCH = 0.1870 * 25.4          # mm between perforations of 70 mm film (SMPTE ST 119)
 HOLES = ((0.030, 0.055), (0.935, 0.955))     # the two rows of perforations, as shares of the width
 
@@ -221,15 +219,8 @@ def lay(copy, scan):
                 columns=int(len(hc)))
 
 
-def view(focal):
-    return math.degrees(2 * math.atan(0.5 / focal))
-
-
 def measure(strip_path, say=print) -> dict:
     import numpy as np
-
-    import fit
-    import scene
     strip, copy = grey(strip_path), grey(PHOTO)
     h, w = strip.shape
     reduced = (RAW_PIXELS[0] / w, RAW_PIXELS[1] / h)
@@ -258,31 +249,7 @@ def measure(strip_path, say=print) -> dict:
         f"at a scale 0.2 % off")
     say(f"so the copy is {copy_px / per_mm:.2f} mm of film wide, {100 * copy_px / frame_px:.1f} % of the frame")
 
-    # the Earth's edge in NASA's copy, read several ways, and the lens each reading would find
-    measured = json.loads(MEASURED.read_text())
-    cx, cy, r = find_earth(copy)
-    readings = {"where measure.py reads it": measured["earth_radius"]}
-    for name, how in (("where the picture passes level 12 of 255", 12), ("where it passes level 40", 40),
-                      ("where it passes level 90", 90), ("where it falls fastest", "steepest"),
-                      ("at half the brightness of the disc", "half")):
-        readings[name] = edge(copy, cx, cy, r, how)[2] / copy.shape[1]
-    t, rays = limb_rays(copy, cx, cy, r)
-    mean = np.mean([v for _, v, _ in rays], axis=0)
-    top, foot = mean[(t > 0.90 * r) & (t < 0.97 * r)].mean(), mean[t > 1.08 * r].mean()
-    at = [t[np.nonzero(mean >= foot + share * (top - foot))[0][-1]] for share in (0.9, 0.1)]
-    blur = (at[1] - at[0]) / r
-    edges = {}
-    for name, radius in readings.items():
-        focal = fit.fit(dict(measured, earth_radius=radius))[5]
-        edges[name] = dict(earth_radius=radius, focal=focal, field_of_view=view(focal))
-        say(f"   the Earth's edge {name:42s} radius {radius:.5f}   fitted field of view {view(focal):.2f} degrees")
-    say(f"   the edge falls from 90 % to 10 % of its brightness over {100 * blur:.1f} % of the radius")
-
     width_mm = copy_px / per_mm
-    record = math.degrees(2 * math.atan(width_mm / 2 / LENS))
-    fitted = view(scene.FOCAL)
-    say(f"the record: a {LENS:.0f} mm lens and {width_mm:.2f} mm of film make {record:.2f} degrees; "
-        f"the fit has {fitted:.2f}, {100 * (fitted / record - 1):+.1f} %")
     return dict(
         strip_scan=dict(source=STRIP_URL, sha256=hashlib.sha256(Path(strip_path).read_bytes()).hexdigest(),
                         pixels=[w, h], raw_pixels=list(RAW_PIXELS), raw_per_cm=list(RAW_PER_CM),
@@ -290,9 +257,7 @@ def measure(strip_path, say=print) -> dict:
         perforations=holes, perforation_pitch_mm=PITCH,
         frame=dict(left=left, right=right, bottom=bottom, along_the_film_px=frame_px,
                    along_the_film_mm=frame_px / per_mm, between_readings_px=wobble),
-        copy=dict(got, width_px=copy_px, width_mm=width_mm, share_of_the_frame=copy_px / frame_px),
-        lens_mm=LENS, field_of_view=dict(record=record, fitted=fitted),
-        earth_edge=dict(falls_over_share_of_radius=float(blur), readings=edges))
+        copy=dict(got, width_px=copy_px, width_mm=width_mm, share_of_the_frame=copy_px / frame_px))
 
 
 def main(argv=None) -> int:

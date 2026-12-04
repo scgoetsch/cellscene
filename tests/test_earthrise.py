@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "examples" / "earthrise"))
 import earthrise  # noqa: E402
 import fit  # noqa: E402
 import frame  # noqa: E402
+import limb  # noqa: E402
 import report  # noqa: E402
 import scene  # noqa: E402
 import sky  # noqa: E402
@@ -159,10 +160,21 @@ class TheFit(unittest.TestCase):
         self.assertEqual(code, 0, said)
 
     def test_the_fit_is_exact_and_says_nothing_by_itself(self):
-        measured = json.loads((HERE / "reference" / "measured.json").read_text())
         model = scene.expected(scene.camera(), scene.HEAVENS)
-        for want, got in zip(fit.target(measured), fit.target(model)):
+        for want, got in zip(fit.target(fit.photograph()), fit.target(model)):
             self.assertAlmostEqual(want, got, delta=5e-4)
+
+    def test_the_earths_radius_is_the_films_and_the_rest_are_the_copys(self):
+        """measure.py's radius of NASA's copy lies in the glow round the Earth (TheLimb): the fit
+        is made to the film's, and keeps the copy's beside it."""
+        measured = json.loads((HERE / "reference" / "measured.json").read_text())
+        film = json.loads((HERE / "reference" / "limb.json").read_text())
+        photo = fit.photograph()
+        self.assertEqual(photo["earth_radius"], film["earth_radius_of_the_copys_width"])
+        self.assertEqual(photo["earth_radius_in_the_copy"], measured["earth_radius"])
+        self.assertGreater(measured["earth_radius"] / photo["earth_radius"], 1.01)
+        self.assertEqual(fit.target(photo)[:2] + fit.target(photo)[3:],
+                         fit.target(measured)[:2] + fit.target(measured)[3:])
 
     def test_it_lands_where_nasa_says_the_spacecraft_was(self):
         """The test of the fit: a position it was never given."""
@@ -172,7 +184,7 @@ class TheFit(unittest.TestCase):
         self.assertEqual(scene.ALTITUDE, published["altitude"])
 
     def test_a_different_photograph_would_give_a_different_fit(self):
-        measured = json.loads((HERE / "reference" / "measured.json").read_text())
+        measured = fit.photograph()
         measured["sun_direction_deg"] += 5.0
         self.assertGreater(abs(fit.fit(measured)[1] - scene.LATITUDE), 2.0)
 
@@ -390,8 +402,6 @@ class TheFrame(unittest.TestCase):
         self.assertAlmostEqual(copy["width_px"], 3000 * copy["scale"], places=6)
         self.assertAlmostEqual(copy["width_mm"], copy["width_px"] / per_mm, places=9)
         self.assertAlmostEqual(copy["share_of_the_frame"], copy["width_px"] / got["frame"]["along_the_film_px"], places=9)
-        self.assertAlmostEqual(got["field_of_view"]["record"],
-                               math.degrees(2 * math.atan(copy["width_mm"] / 2 / got["lens_mm"])), places=9)
 
     def test_the_scans_pixel_is_what_the_perforations_say(self):
         self.assertAlmostEqual(self.got["perforation_pitch_mm"], 0.1870 * 25.4, places=9)
@@ -407,28 +417,6 @@ class TheFrame(unittest.TestCase):
         # the horizon pins the scale: a fifth of a percent off, it misses twice as badly
         self.assertGreater(copy["horizon_miss_at_scale_0p2_percent_off_px"], 2 * copy["horizon_miss_px"])
         self.assertLess(abs(copy["scale_from_the_earths_radius"] / copy["scale"] - 1), 0.005)
-
-    def test_the_fit_is_within_a_percent_of_the_record_and_no_better_than_the_edge_allows(self):
-        view, edge = self.got["field_of_view"], self.got["earth_edge"]["readings"]
-        self.assertAlmostEqual(view["fitted"], frame.view(scene.FOCAL), places=6)
-        self.assertLess(abs(view["fitted"] / view["record"] - 1), 0.01)
-        measured = json.loads((HERE / "reference" / "measured.json").read_text())
-        first = edge["where measure.py reads it"]
-        self.assertEqual(first["earth_radius"], measured["earth_radius"])
-        self.assertAlmostEqual(first["field_of_view"], view["fitted"], places=3)
-        views = [reading["field_of_view"] for reading in edge.values()]
-        self.assertLess(min(views), view["record"])
-        self.assertGreater(max(views), view["record"])
-        self.assertGreater(max(views) / min(views) - 1, 0.01)        # the edge is that soft
-
-    def test_the_report_sets_the_fit_beside_the_record(self):
-        said = []
-        record = report.lens(said.append, frame.view(scene.FOCAL))
-        self.assertAlmostEqual(record, self.got["field_of_view"]["record"], places=9)
-        text = "\n".join(said)
-        self.assertIn(f"{record:.2f} degrees", text)
-        self.assertIn("is inside that range", text)
-        self.assertNotIn("OUTSIDE", text)
 
     def test_a_disc_of_known_size_is_read_to_a_thousandth(self):
         np = numpy_or_skip(self)
@@ -476,10 +464,204 @@ class TheFrame(unittest.TestCase):
         for key in ("along_the_film_mm",):
             self.assertAlmostEqual(again["frame"][key], self.got["frame"][key], delta=0.01)
         self.assertAlmostEqual(again["copy"]["width_mm"], self.got["copy"]["width_mm"], delta=0.02)
-        self.assertAlmostEqual(again["field_of_view"]["record"], self.got["field_of_view"]["record"], delta=0.005)
-        for name, reading in again["earth_edge"]["readings"].items():
-            self.assertAlmostEqual(reading["field_of_view"], self.got["earth_edge"]["readings"][name]["field_of_view"],
-                                   delta=0.01)
+        self.assertEqual(sorted(again), sorted(self.got))
+
+
+def a_strip(np, radius=211.3, centre=(1824.6, 351.2), sunward=196.0, blur=1.0, glow=0.02, reach=7.0,
+            colours=((36000, -0.5), (49000, 0.0), (60000, 0.25)), moon=(2550.0, 0.11, 1.5, (-0.4, 0.0, -0.2))):
+    """Rows of a strip scan, drawn at a quarter of the real one's size: a part-lit Earth of known
+    centre and radius, red's a little smaller and blue's a little larger; round it a glow, `glow`
+    of the disc's value at the edge and falling by e every `reach` px; to the right a Moon's
+    edge, each colour's a little apart; sky and noise."""
+    h, w = 700, 3540
+    y, x = np.mgrid[0:h, 0:w].astype(np.float64)
+    phi = np.vectorize(lambda v: 0.5 * (1 + math.erf(v / math.sqrt(2))))
+    dx, dy = x - centre[0], y - centre[1]
+    rho = np.hypot(dx, dy)
+    u = dx * sky.cosd(sunward) + dy * sky.sind(sunward)
+    v = -dx * sky.sind(sunward) + dy * sky.cosd(sunward)
+    near, noise = rho < radius + 60, np.random.default_rng(1968)
+    edge = moon[0] + moon[1] * (y - h / 2)
+    out = np.empty((h, w, 3))
+    for c, (value, bigger) in enumerate(colours):
+        r = radius + bigger
+        disc, day = np.zeros((h, w)), np.zeros((h, w))
+        disc[near] = phi((r - rho[near]) / blur)
+        day[near] = phi((u[near] + 0.4 * np.sqrt(np.clip(r * r - v[near] ** 2, 0, None))) / 8.0)
+        haze = (glow * np.exp(-np.clip(rho - r, 0, None) / reach) * (1 - disc)
+                * np.clip(u / np.maximum(rho, 1), 0, 1) ** 0.25)
+        band = np.abs(x - edge) < 40
+        ground = (x > edge + 40).astype(float)
+        ground[band] = phi((x[band] - edge[band] - moon[3][c]) / moon[2])
+        out[:, :, c] = 300 + value * (disc * day + haze) + 30000 * ground + noise.normal(0, 40.0, (h, w))
+    return np.clip(out, 0, limb.CEILING).astype(np.uint16)
+
+
+class TheLimb(unittest.TestCase):
+    """reference/limb.json is what limb.py measured on 200 MB of a scan that is not kept here.
+    These hold its arithmetic, what the fit and the report make of it, and the measuring itself:
+    on strips drawn here, whose answers are known."""
+
+    def setUp(self):
+        self.got = json.loads((HERE / "reference" / "limb.json").read_text())
+        self.film = json.loads((HERE / "reference" / "frame.json").read_text())
+
+    def test_the_rows_are_the_bytes_it_says(self):
+        scan = self.got["scan"]
+        self.assertEqual(limb.byte_range(), (518421113, 718091212))
+        self.assertEqual((scan["bytes"], scan["rows"]), ([518421113, 718091212], [6100, 8449]))
+        self.assertEqual(scan["bytes"][1] - scan["bytes"][0] + 1, 2350 * 14161 * 6)
+        self.assertEqual((limb.WIDTH, limb.FIRST_ROW + limb.ROWS <= frame.RAW_PIXELS[1]), (frame.RAW_PIXELS[0], True))
+        self.assertEqual(scan["source"], frame.STRIP_URL.replace("extra", "raw").replace(".med.png", ".tif"))
+
+    def test_the_millimetres_follow_from_the_pixels(self):
+        earth, scan = self.got["earth"], self.got["scan"]
+        self.assertAlmostEqual(scan["pixel_mm"], 20 / sum(frame.RAW_PER_CM), places=12)
+        self.assertAlmostEqual(earth["radius_mm"], earth["radius_px"] * scan["pixel_mm"], places=9)
+        self.assertAlmostEqual(self.got["earth_radius_of_the_copys_width"],
+                               earth["radius_mm"] / self.film["copy"]["width_mm"], places=9)
+
+    def test_nasas_copy_has_the_edge_out_in_the_glow(self):
+        measured = json.loads((HERE / "reference" / "measured.json").read_text())
+        earth, copy = self.got["earth"], self.got["nasas_copy"]
+        self.assertEqual(copy["40"]["earth_radius"], measured["earth_radius"])
+        self.assertAlmostEqual(copy["40"]["scan_px"], measured["earth_radius"] * self.film["copy"]["width_mm"]
+                               / self.got["scan"]["pixel_mm"], places=6)
+        beyond = [copy[level]["beyond_the_edge_px"] for level in ("90", "40", "12")]
+        self.assertEqual(beyond, sorted(beyond))                     # the lower the level, the further out
+        # even at level 90 it is past where the scan has fallen to a tenth of the disc
+        self.assertGreater(beyond[0], earth["px_outward_by_share_of_the_way_from_sky_to_disc"]["0.1"])
+        self.assertGreater(copy["40"]["beyond_the_edge_px"] / earth["radius_px"], 0.01)
+        self.assertLess(copy["40"]["share_of_the_discs_value_there"], 0.02)
+
+    def test_the_edge_is_known_to_a_quarter_of_a_percent(self):
+        earth = self.got["earth"]
+        r, shares = earth["radius_px"], earth["px_outward_by_share_of_the_way_from_sky_to_disc"]
+        self.assertLess(earth["scatter_px"], 1.0)
+        self.assertLess(abs(shares["0.5"]), 0.5)                     # the usual ray is on the circle
+        self.assertLess((shares["0.25"] - shares["0.75"]) / r, 0.005)
+        for other in earth["radius_px_by_half_arc_deg"].values():
+            self.assertLess(abs(other / r - 1), 0.0015)
+        for _, off in earth["half_by_direction_px"]:
+            self.assertLess(abs(off), 1.0)
+        # the sunlit side is where measure.py has it in NASA's copy, which is the scan a quarter turn on
+        model = scene.expected(scene.camera(), scene.HEAVENS)
+        self.assertLess(apart(earth["sunward_deg"] + 90, -model["sun_direction_deg"]), 1.0)
+
+    def test_the_film_does_not_show_the_air(self):
+        """Blue reads larger than red, as air would have it; but the Moon's edge, which has none,
+        puts the colours as far apart, and half the blue is at the scan's ceiling."""
+        earth, moon = self.got["earth"], self.got["moon"]
+        colours = earth["half_by_colour_px"]
+        self.assertGreater(colours["blue"], colours["green"])
+        self.assertGreater(colours["green"], colours["red"])
+        self.assertGreater(abs(moon["red_minus_green_px"]), 0.8 * (colours["green"] - colours["red"]))
+        self.assertGreater(abs(moon["blue_minus_green_px"]), 0.8 * (colours["blue"] - colours["green"]))
+        self.assertGreater(earth["blue_rays_within_2_percent_of_the_ceiling"], 0.3)
+        self.assertGreater(min(moon["fall_from_10_to_90_percent_px"].values()),
+                           0.95 * earth["fall_from_90_to_10_percent_px"]["all"])
+        self.assertGreater(moon["rows"], 1000)
+
+    def test_what_a_sphere_leaves_out_cancels(self):
+        cam = scene.camera()
+        left = scene.sphere_leaves_out(cam, scene.HEAVENS)
+        self.assertAlmostEqual(left["air"], scene.HORIZON_HEIGHT / sky.EARTH_RADIUS, delta=1e-5)
+        self.assertLess(left["flattening"], -0.002)
+        self.assertLess(abs(left["together"]), 0.0005)
+        self.assertAlmostEqual(left["together"], left["flattening"] + left["air"], delta=1e-4)
+        equator, pole = scene.EARTH_FIGURE
+        self.assertAlmostEqual(equator / (equator - pole), 298.257, delta=0.01)
+        self.assertLess(abs((2 * equator + pole) / 3 - sky.EARTH_RADIUS), 0.01)
+        self.assertEqual(scene.SUNWARD_ARC, limb.ARC)
+        # a known answer: fitted to the whole edge, the circle has the mean of the ellipse's two
+        # half-widths, and the shorter is what an ellipsoid shows from this far south of its equator
+        south = math.radians(sky.seen_from_body(scene.HEAVENS.earth_axes, cam.position)[1])
+        short = math.hypot(equator * math.sin(south), pole * math.cos(south))
+        with swapped(scene, "SUNWARD_ARC", -1.1):
+            whole = scene.sphere_leaves_out(cam, scene.HEAVENS)
+        self.assertAlmostEqual(whole["flattening"], (equator + short) / 2 / sky.EARTH_RADIUS - 1, delta=2e-5)
+        with swapped(scene, "EARTH_FIGURE", (sky.EARTH_RADIUS, sky.EARTH_RADIUS)):
+            self.assertAlmostEqual(scene.sphere_leaves_out(cam, scene.HEAVENS)["flattening"], 0.0, places=9)
+
+    def test_the_report_sets_the_fit_beside_the_lens(self):
+        said = []
+        out = report.lens(said.append, scene.implied())
+        text = "\n".join(said)
+        self.assertAlmostEqual(out["fitted_mm"], scene.FOCAL * self.film["copy"]["width_mm"], places=9)
+        self.assertAlmostEqual(out["fitted"], report.view(scene.FOCAL), places=9)
+        self.assertLess(abs(out["fitted"] / out["data_sheet"] - 1), 0.005)
+        self.assertLess(abs(out["fitted"] / out["named"] - 1), 0.01)
+        self.assertGreater(out["named"], 0)
+        low, high = out["range_mm"]
+        self.assertTrue(low <= out["fitted_mm"] <= high)
+        self.assertTrue(low <= report.LENS_DATA_SHEET <= high)
+        self.assertFalse(low <= report.LENS_NAMED <= high)
+        self.assertIn("is inside", text)
+        self.assertIn("the name's 250 is outside", text)
+        self.assertNotIn("OUTSIDE", text)
+        self.assertAlmostEqual(out["as_the_copy_reads"], 12.50, delta=0.006)     # what was published before
+        self.assertIn(f"{100 * out['flattening']:+.2f} %", text)
+        self.assertIn(f"{100 * out['air']:+.2f} %", text)
+
+    def test_a_drawn_earth_is_read_to_a_twentieth_of_a_pixel(self):
+        np = numpy_or_skip(self)
+        got, _ = limb.earth(a_strip(np), say=lambda *a: None)
+        self.assertAlmostEqual(got["radius_px"], 211.3, delta=0.05)
+        self.assertAlmostEqual(got["centre"][0], 1824.6, delta=0.05)
+        self.assertAlmostEqual(got["centre"][1] - limb.FIRST_ROW, 351.2, delta=0.05)
+        self.assertAlmostEqual(got["sunward_deg"], 196.0, delta=1.0)
+        colours = got["half_by_colour_px"]
+        self.assertAlmostEqual(colours["red"] - colours["green"], -0.5, delta=0.08)
+        self.assertAlmostEqual(colours["blue"] - colours["green"], 0.25, delta=0.08)
+        for other in got["radius_px_by_half_arc_deg"].values():
+            self.assertAlmostEqual(other, 211.3, delta=0.08)
+        # a hundredth of the disc's value is out in the glow: 2 % at the edge, falling by e every 7 px
+        self.assertAlmostEqual(got["px_outward_by_share_of_the_way_from_sky_to_disc"]["0.01"], 4.2, delta=0.5)
+
+    def test_a_glow_moves_a_low_level_and_leaves_the_half(self):
+        np = numpy_or_skip(self)
+        got, _ = limb.earth(a_strip(np, glow=0.04, reach=14.0), say=lambda *a: None)
+        self.assertAlmostEqual(got["radius_px"], 211.3, delta=0.1)
+        self.assertGreater(got["px_outward_by_share_of_the_way_from_sky_to_disc"]["0.01"], 9.0)
+
+    def test_a_drawn_moons_edge_and_how_far_apart_its_colours_are(self):
+        np = numpy_or_skip(self)
+        got = limb.moon(a_strip(np), 1824.6, 351.2, 211.3, say=lambda *a: None)
+        self.assertGreater(got["rows"], 300)
+        self.assertAlmostEqual(got["red_minus_green_px"], -0.4, delta=0.05)
+        self.assertAlmostEqual(got["blue_minus_green_px"], -0.2, delta=0.05)
+        for fall in got["fall_from_10_to_90_percent_px"].values():
+            self.assertAlmostEqual(fall, 2.563 * 1.5, delta=0.4)         # a blur of 1.5 px
+
+    def test_rows_of_the_wrong_size_are_refused(self):
+        import tempfile
+        numpy_or_skip(self)
+        with tempfile.TemporaryDirectory() as tmp:
+            short = os.path.join(tmp, "rows")
+            with open(short, "wb") as f:
+                f.write(bytes(1000))
+            with self.assertRaises(ValueError):
+                limb.open_rows(short)
+            code, said = quiet(limb.main, [short])
+            self.assertEqual(code, 2, said)
+            code, said = quiet(limb.main, [os.path.join(tmp, "absent")])
+            self.assertEqual(code, 2, said)
+
+    def test_the_rows_measure_what_is_on_file(self):
+        """Only where the rows are: CELLSCENE_EARTH_ROWS names the file limb.py's docstring gives."""
+        path = os.environ.get("CELLSCENE_EARTH_ROWS")
+        if not path:
+            self.skipTest("set CELLSCENE_EARTH_ROWS to the rows of the raw scan to measure them again")
+        numpy_or_skip(self)
+        again = limb.read(path, say=lambda *a: None)
+        self.assertEqual(again["scan"]["sha256"], self.got["scan"]["sha256"])
+        self.assertAlmostEqual(again["earth"]["radius_px"], self.got["earth"]["radius_px"], delta=0.01)
+        self.assertAlmostEqual(again["earth_radius_of_the_copys_width"], self.got["earth_radius_of_the_copys_width"],
+                               delta=1e-6)
+        self.assertAlmostEqual(again["moon"]["red_minus_green_px"], self.got["moon"]["red_minus_green_px"], delta=0.01)
+        for level, reading in again["nasas_copy"].items():
+            self.assertAlmostEqual(reading["beyond_the_edge_px"], self.got["nasas_copy"][level]["beyond_the_edge_px"],
+                                   delta=0.3)                # NASA's copy is a JPEG: decoders differ a little
 
 
 if __name__ == "__main__":

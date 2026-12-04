@@ -49,45 +49,5 @@
     "width_px": 2783.900997301365,
     "width_mm": 55.1377119113369,
     "share_of_the_frame": 0.996043396426415
-  },
-  "lens_mm": 250.0,
-  "field_of_view": {
-    "record": 12.58577996478449,
-    "fitted": 12.49616418498475
-  },
-  "earth_edge": {
-    "falls_over_share_of_radius": 0.01849999999999804,
-    "readings": {
-      "where measure.py reads it": {
-        "earth_radius": 0.0768657950575768,
-        "focal": 4.566877890732957,
-        "field_of_view": 12.49616991084018
-      },
-      "where the picture passes level 12 of 255": {
-        "earth_radius": 0.07709745157435087,
-        "focal": 4.58065066946235,
-        "field_of_view": 12.458893142156136
-      },
-      "where it passes level 40": {
-        "earth_radius": 0.07668236587638508,
-        "focal": 4.555972381462966,
-        "field_of_view": 12.525844243093891
-      },
-      "where it passes level 90": {
-        "earth_radius": 0.07629695565108467,
-        "focal": 4.533058354709053,
-        "field_of_view": 12.588653840269096
-      },
-      "where it falls fastest": {
-        "earth_radius": 0.07612330228553485,
-        "focal": 4.522734020812233,
-        "field_of_view": 12.617159331597996
-      },
-      "at half the brightness of the disc": {
-        "earth_radius": 0.07617690938748088,
-        "focal": 4.5259211620307145,
-        "field_of_view": 12.608345923520847
-      }
-    }
   }
 }

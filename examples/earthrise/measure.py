@@ -14,9 +14,14 @@ report.py sets photograph, model and renders side by side. Needs Pillow.
 
     python examples/earthrise/measure.py [IMAGE] [--lit LEVEL] [--save FILE.json]
 
-The sunlit edge of the Earth is where the picture passes LEVEL (of 255). The limb is sharp, so
-the disc does not depend on it; the terminator is a gradual fade, so the phase does: a higher
-level calls more of the twilight dark. --lit shows by how much.
+The sunlit edge of the Earth is where the picture passes LEVEL (of 255). In a render the limb
+is sharp and the disc does not depend on the level. In the photograph it does: NASA's copy is
+an 8-bit picture made to be looked at, level 40 in it is about a hundredth of the brightness
+of the disc, and the film has a faint glow of that strength round the Earth. The radius read
+here is 1.2 % too large for that reason; limb.py reads the edge on the film's own scan, and
+fit.py takes the radius from there. The terminator is a gradual fade in any picture, so the
+phase depends on the level too: a higher level calls more of the twilight dark. --lit shows
+by how much.
 """
 from __future__ import annotations
 
@@ -66,7 +71,7 @@ def measure(photo=PHOTO, lit_level=LIT) -> dict:
     lit = im.point(lambda v: 255 if v > lit_level else 0)
     horizon = []
     for x in range(10, w - 10, 6):                   # up from the bottom edge until the sky:
-        column = list(im.crop((x, 0, x + 1, h)).getdata())
+        column = im.crop((x, 0, x + 1, h)).tobytes()         # one byte to a pixel
         y, dark = h - 1, 0
         while y > 0 and dark < 8:                    # eight dark pixels in a row is sky,
             dark = dark + 1 if column[y] <= GROUND else 0    # fewer is a shadow in a crater

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """fit.py -- the six FITTED numbers of scene.py, from six measurements of the photograph.
 
-    measured (reference/measured.json, written by measure.py)     fitted
+    measured                                                      fitted
     -------------------------------------------------------      --------------------------
     the Earth's centre in the frame, x and y                      where the camera pointed (2)
     the tilt of the lunar horizon                                 the camera's roll
     the Earth's radius in the frame                               the field of view
     the horizon's height in the frame, under the middle           the spacecraft's longitude
     which way the Sun lies across the Earth's disc                the spacecraft's latitude
+
+Five of the six are measure.py's, read off NASA's copy (reference/measured.json). The Earth's
+radius is not: in that copy the level measure.py reads lies in a faint glow outside the edge,
+so the radius comes from the film's own 16-bit scan (limb.py, reference/limb.json), as a
+share of the copy's width.
 
 Six unknowns and six measurements, so the fit is exact and proves nothing by itself. What it
 did not use -- the Earth's phase, the caption's "near 110 degrees east", the lens -- is in
@@ -28,6 +33,18 @@ import scene
 HERE = Path(__file__).resolve().parent
 NAMES = ("LONGITUDE", "LATITUDE", "AZIMUTH", "ELEVATION", "ROLL", "FOCAL")
 PLACES = (3, 3, 4, 4, 4, 5)          # decimals kept in scene.py
+
+
+def on_the_film(measured):
+    """A measurement of NASA's copy, with the Earth's radius the film's own scan has."""
+    limb = json.loads((HERE / "reference" / "limb.json").read_text(encoding="utf-8"))
+    return dict(measured, earth_radius=limb["earth_radius_of_the_copys_width"],
+                earth_radius_in_the_copy=measured["earth_radius"])
+
+
+def photograph():
+    """The six measurements the fit is made to: five of NASA's copy, and the film's radius."""
+    return on_the_film(json.loads((HERE / "reference" / "measured.json").read_text(encoding="utf-8")))
 
 
 def target(measured):
@@ -113,8 +130,7 @@ def main(argv=None) -> int:
         same = abs(value - scene.DATUM) < 0.0051
         print(f"DATUM      = {value:.2f}" + ("" if same else f"    scene.py has {scene.DATUM}"))
         return 0 if same else 1
-    measured = json.loads((HERE / "reference" / "measured.json").read_text(encoding="utf-8"))
-    x = fit(measured, say=None if "--check" in argv else print)
+    x = fit(photograph(), say=None if "--check" in argv else print)
     held = [getattr(scene, n) for n in NAMES]
     wrong = 0
     for name, value, places, has in zip(NAMES, x, PLACES, held):

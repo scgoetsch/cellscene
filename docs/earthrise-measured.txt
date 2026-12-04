@@ -5,18 +5,20 @@ Earthrise: the photograph, the description and the two builds
                                           photograph description        SVG    Blender
    Earth's centre, across                     0.5660      0.5660     0.5660     0.5660
    Earth's centre, down                       0.5366      0.5366     0.5367     0.5365
-   Earth's radius                             0.0769      0.0769     0.0772     0.0773
-   horizon under the middle, down             0.7923      0.7923     0.7921     0.7917
-   horizon's tilt, degrees                      6.14        6.14       6.18       6.18
-   Sun's direction on the disc, degrees        73.44       73.44      73.38      73.61
+   Earth's radius                             0.0759      0.0759     0.0762     0.0764
+   horizon under the middle, down             0.7923      0.7923     0.7921     0.7918
+   horizon's tilt, degrees                      6.14        6.14       6.17       6.18
+   Sun's direction on the disc, degrees        73.44       73.44      73.50      73.48
    The description has these six from the photograph (fit.py), so the first two columns
    agree by construction. The builds were not fitted to anything: they are measured.
+   The photograph's radius is the film's own (limb.py). NASA's copy, read as the builds are, has
+   0.0769: section 4.
    The SVG was rendered by librsvg; both pictures were read at 1500 px.
 
 2. THE DESCRIPTION AGAINST THE PHOTOGRAPH, WHERE IT WAS NOT FITTED
                                           photograph description        SVG    Blender
-   terminator (0 half lit, 1 full)             0.354       0.400      0.380      0.377
-   so, share of the disc sunlit                0.677       0.700      0.690      0.689
+   terminator (0 half lit, 1 full)             0.354       0.400      0.383      0.380
+   so, share of the disc sunlit                0.677       0.700      0.691      0.690
    The description's is geometry: the Sun, the Earth and the camera made an angle of 66.9
    degrees, from the date alone. A picture's is where its brightness crosses a level,
    and light fades toward a terminator, so every picture reads less sunlit than the
@@ -24,39 +26,52 @@ Earthrise: the photograph, the description and the two builds
    (The photograph reads 0.683 at level 12 of 255, 0.677 at 40, 0.660 at 90.)
 
 3. THE FIT AGAINST THE RECORD
-   where the spacecraft was    fitted from the photograph  114.0 E  11.1 S
-                               NASA, from the tracking     113.8 E  11.2 S   (0.18 degrees apart,
-                               5 km on the ground)
+   where the spacecraft was    fitted from the photograph  113.9 E  11.1 S
+                               NASA, from the tracking     113.8 E  11.2 S   (0.14 degrees apart,
+                               4 km on the ground)
    NASA's page gives that position for "when the Earthrise photograph was taken" and not the time
    it took that to be. At this height the spacecraft crossed a degree every 20 seconds.
-   Reading the photograph's sunlit edge at other brightness levels (12 to 90 of 255) moves
-   the fit between 113.9 and 114.0 E, 10.0 and 11.7 S: that is how well the photograph pins it.
+   Reading the photograph's sunlit side at other brightness levels (12 to 90 of 255)
+   leaves the fit at 113.9 E and moves it between 10.0 and 11.7 S: that is how well the photograph pins it.
    NASA's caption for the photograph says:                    the description gives:
-     "near 110 degrees east longitude"                            114.0 E
-     "about five degrees above the lunar horizon"                 centre 3.2, top 4.2 degrees
+     "near 110 degrees east longitude"                            113.9 E
+     "about five degrees above the lunar horizon"                 centre 3.3, top 4.2 degrees
      "the horizon, about 570 kilometers"                          628 km
-     "width of the view at the horizon is about 150 kilometers"   138 km
-     "Earth 240,000 statute miles away"                           235,286 miles
+     "width of the view at the horizon is about 150 kilometers"   139 km
+     "Earth 240,000 statute miles away"                           235,285 miles
      "the sunset terminator crosses Africa"                       95 % of it between 30 S and 30 N is over land, at 6 to 34 E
      "the South Pole ... near the left end of the terminator"     0.37 Earth radii from the left end, 1.96 from the right
      "North and South America are under the clouds"               Brasilia in view and sunlit; Buenos Aires in view and sunlit; New York in view and sunlit; Mexico City beyond the edge
 
 4. THE LENS AND THE FILM
-   field of view of NASA's copy   fitted from the photograph               12.50 degrees
-                                  the record: 250 mm and 55.14 mm of film  12.59 degrees   (the fit is 0.7 % under)
-   The lens is on record. NASA's index of this film (SP-201, table A-IV) notes "250-mm" against
-   frame 2383, and gives that lens "a field of view of 12.5 [degrees] side" on a "format size of 55
-   by 55 mm". The film is measured (frame.py): in a scan of the strip the frame is 55.36 mm along
-   the film, and NASA's copy shows 99.6 % of that. The scan's pixel is checked on the film's own
-   perforations: 4.7496 and 4.7497 mm apart in the scan, 4.7498 by the standard for 70 mm film.
-   The photograph cannot settle the lens much more closely than that. The Earth's edge is blurred
-   over 1.8 % of its radius, and the fit follows wherever on that the edge is read, from 12.46 to 12.62 degrees:
-       where measure.py reads it                  12.50 degrees
-       where the picture passes level 12 of 255   12.46 degrees
-       where it passes level 40                   12.53 degrees
-       where it passes level 90                   12.59 degrees
-       where it falls fastest                     12.62 degrees
-       at half the brightness of the disc         12.61 degrees
-   The record's 12.59 is inside that range.
+   the Earth's radius on the film (limb.py)       845.8 px of the 16-bit scan, 4.188 mm
+   the Earth is 6371 km in radius and was 378,654 km away, so the lens was     248.8 mm
+   and NASA's copy, 55.14 mm of film wide, takes in                           12.65 degrees
+   The film is measured (frame.py): in a scan of the strip the frame is 55.36 mm along the film, and
+   NASA's copy shows 99.6 % of that. The scan's pixel is checked on the film's own perforations:
+   4.7496 and 4.7497 mm apart in the scan, 4.7498 by the standard for 70 mm film.
+       Zeiss's data sheet for this design       248.4 mm   12.67 degrees   (the fit is 0.2 % under)
+       NASA's index of the film names it        "250-mm"   12.59 degrees   (the fit is 0.5 % over)
+   Neither is a measurement of the lens that flew. NASA's report on this photography (SP-201)
+   has "No specific tolerance information" for it, and says its calibrated focal length "may
+   differ very greatly from its designed value".
+   How well the film pins it. The scan falls from 90 to 10 % of the disc's value over 6.1 px, and the
+   edge is read half way. Read a quarter or three quarters of the way instead, the lens is 249.3 or
+   248.3 mm; with the circle fitted to a wider or a narrower arc of the edge, 248.7 to 249.1 mm.
+   The data sheet's 248.4 mm is inside 248.3 to 249.3 mm; the name's 250 is outside.
+   That range is what those choices of reading span, not a limit of error. Two things are taken
+   on trust: that half the scan's value is half the light (the film's response is not known
+   here), and the scan's scale across the film, which is its header's (the perforations check
+   it along the film only).
+   NASA's copy does not show where the edge is. Read at level 40 of 255, as the builds are, it has
+   the Earth 1.2 % larger (10 px of the scan): out there the scan is at 1.2 % of the disc, in a
+   faint glow round the Earth. A render has no glow, so the same level means the edge in one and
+   the glow in the other. (With the copy's radius the fit is 12.50 degrees.)
+   What a sphere of 6371 km leaves out. The Earth is flattened, and the circle is fitted to the
+   sunward arc of an ellipse: -0.27 % in its radius. The edge a picture shows is the air's,
+   18.2 km up by this flight's own sextant sightings: +0.29 %. Together +0.02 %: they cancel.
+   The film does not show the air directly. Blue reads 2.2 px larger than red, but blue is at the scan's
+   ceiling on 50 % of the rays, and the Moon's edge in the same rows, which has no air, puts red
+   1.6 px from green. Nor is the Moon's edge the sharper: it rises over 6.2 to 8.7 px.
 
 report: both builds match the description in all six measurements

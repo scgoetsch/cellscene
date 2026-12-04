@@ -9,8 +9,8 @@ Every number here is one of four kinds, and says which:
   DERIVED    from the date and time, by sky.py: where the Sun, Earth and Moon were and how
              each was turned. Nothing in the photograph was used.
   DOCUMENTED from NASA's caption or the mission record.
-  FITTED     six numbers, to six measurements of the photograph (measure.py, fit.py): where
-             the spacecraft was (2), where the camera pointed (3), its field of view (1).
+  FITTED     six numbers, to six measurements of the photograph (measure.py, limb.py, fit.py):
+             where the spacecraft was (2), where the camera pointed (3), its field of view (1).
   INVENTED   the lunar terrain and the weather. The real ones are not in any data used here;
              what is drawn is terrain and cloud of the right general kind, and no more.
 
@@ -44,14 +44,24 @@ from cellscene.view3d import (Camera, circle_about, cross, dot, in_view, length,
 # 15:40 GMT. (reference/README.md has the sources.)
 WHEN = (1968, 12, 24, 16 + 39 / 60 + 39.8 / 3600)
 ALTITUDE = 110.0            # km above the mean lunar sphere: the 60-nautical-mile circular orbit
+# Two things a sphere of the Earth's mean radius leaves out of its edge. Neither is drawn:
+# sphere_leaves_out() says what each would do to the circle the fit is made to, and they all
+# but cancel.
+EARTH_FIGURE = (6378.137, 6356.752)     # km: its radius at the equator and at the poles (WGS 84)
+HORIZON_HEIGHT = 18.2       # km: the edge a picture shows is the air's. This flight's own sextant
+                            # sightings "were used to establish and verify the altitude of the
+                            # visible horizon threshold", and the computer's figure "was changed
+                            # from 32.8 to 18.2 kilometers" (Mission Report, pages 6-41 and 6-42)
+SUNWARD_ARC = 0.25          # measure.py and limb.py fit their circle to the edge where the cosine
+                            # of the angle from the sunward side is more than this
 
-# ---- FITTED (fit.py prints these from reference/measured.json) ----------------------------------
-LONGITUDE = 113.961          # degrees east on the Moon, of the point under the spacecraft
+# ---- FITTED (fit.py prints these from reference/measured.json and reference/limb.json) ----------
+LONGITUDE = 113.922          # degrees east on the Moon, of the point under the spacecraft
 LATITUDE = -11.124           # degrees north
-AZIMUTH = 268.7323            # the camera's axis: degrees east of lunar north ...
-ELEVATION = -16.2703         # ... and above the spacecraft's own horizontal
-ROLL = -6.0011               # the camera turned clockwise about its axis, as the photographer sees it
-FOCAL = 4.56688             # focal length / frame width
+AZIMUTH = 268.7293            # the camera's axis: degrees east of lunar north ...
+ELEVATION = -16.2274         # ... and above the spacecraft's own horizontal
+ROLL = -5.9995               # the camera turned clockwise about its axis, as the photographer sees it
+FOCAL = 4.51232             # focal length / frame width
 
 FRAME = 1500.0              # page pixels across the square frame
 
@@ -147,6 +157,46 @@ def expected(camera, heavens):
                 horizon_tilt_deg=math.degrees(math.atan(slope)),
                 sun_direction_deg=math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0])),
                 terminator_ratio=ratio, lit_fraction=(1 + ratio) / 2)
+
+
+def sphere_leaves_out(camera, heavens, n=3600):
+    """What drawing the Earth as a sphere of its mean radius leaves out of its edge, each as a
+    share of the radius of the circle that measure.py and limb.py fit to that edge.
+
+    flattening   The Earth is wider at the equator: seen from here its edge is an ellipse, and
+                 the circle is fitted to the sunward arc of it, not to the whole.
+    air          The edge a picture shows is the air's, HORIZON_HEIGHT above the ground.
+    """
+    axes = heavens.earth_axes
+
+    def edge(equator, pole):
+        # scale the Earth to a unit sphere, find that sphere's edge from the scaled camera
+        # (a circle), and scale the circle back
+        seen = (dot(camera.position, axes[0]) / equator, dot(camera.position, axes[1]) / equator,
+                dot(camera.position, axes[2]) / pole)
+        out = []
+        for u in circle_about(unit3(seen), 1 / length(seen), n):
+            q = camera.project(vadd(vadd(vmul(axes[0], u[0] * equator), vmul(axes[1], u[1] * equator)),
+                                    vmul(axes[2], u[2] * pole)))
+            out.append((q[0], q[1]))
+        return out
+
+    def fitted(pts):
+        sun, sight = heavens.toward_sun(), unit3(camera.position)
+        a = camera.project((0.0, 0.0, 0.0))
+        b = camera.project(vmul(unit3(vsub(sun, vmul(sight, dot(sun, sight)))), sky.EARTH_RADIUS))
+        sunward = math.atan2(b[1] - a[1], b[0] - a[0])
+        cx, cy, r = circle_through(pts)
+        for _ in range(4):
+            cx, cy, r = circle_through([q for q in pts if math.cos(
+                math.atan2(q[1] - cy, q[0] - cx) - sunward) > SUNWARD_ARC])
+        return r
+
+    sphere = fitted(edge(sky.EARTH_RADIUS, sky.EARTH_RADIUS))
+    flattening = fitted(edge(*EARTH_FIGURE)) / sphere - 1
+    air = fitted(edge(sky.EARTH_RADIUS + HORIZON_HEIGHT, sky.EARTH_RADIUS + HORIZON_HEIGHT)) / sphere - 1
+    both = fitted(edge(EARTH_FIGURE[0] + HORIZON_HEIGHT, EARTH_FIGURE[1] + HORIZON_HEIGHT)) / sphere - 1
+    return dict(flattening=flattening, air=air, together=both)
 
 
 def phase_angle(camera, heavens):
@@ -477,7 +527,7 @@ def implied():
         earth_angular_radius=math.degrees(math.asin(sky.EARTH_RADIUS / length(cam.position))),
         horizon_distance=straight, horizon_along_ground=sky.MOON_RADIUS * math.radians(HORIZON_ARC),
         width_at_horizon=straight / FOCAL, field_of_view=2 * math.degrees(math.atan(0.5 / FOCAL)),
-        frame_for_250mm=250.0 / FOCAL,
+        sphere_leaves_out=sphere_leaves_out(cam, HEAVENS),
         under_camera=HEAVENS and sky.seen_from_body(HEAVENS.earth_axes, cam.position),
         sun_on_moon=HEAVENS.sun_on_moon, sun_height_under_camera=math.degrees(math.asin(
             dot(HEAVENS.toward_sun(cam.position), up))),

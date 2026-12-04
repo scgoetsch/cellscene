@@ -69,29 +69,46 @@ class Readme(unittest.TestCase):
         fitted = f"{scene.LONGITUDE:.1f} E  {-scene.LATITUDE:.1f} S"
         self.assertIn(fitted, measured)
         self.says(f"{scene.LONGITUDE:.1f} E, {-scene.LATITUDE:.1f} S")
-        for number in ("5 km", "0.700", "0.677", "0.690", "0.689", "10.0 and 11.7 S"):
+        for number in ("4 km", "0.700", "0.677", "0.691", "0.690", "10.0 and 11.7 S"):
             self.assertIn(number, measured, number)
             self.says(number.replace(" and ", " to "))
         self.says(f"{st.counts['clouds']:,} clouds, {st.counts['craters']} craters, "
                   f"{st.counts['patches']} patches")
         self.says(f"a stack of\n{len(scene.SHADE_LEVELS)} black shapes")
-        self.says(f"{scene.implied()['earth_above_horizon']:.1f} degrees up")
-        film = json.loads((ROOT / "examples" / "earthrise" / "reference" / "frame.json").read_text())
-        views = [r["field_of_view"] for r in film["earth_edge"]["readings"].values()]
-        record, fitted = film["field_of_view"]["record"], film["field_of_view"]["fitted"]
-        blur = 100 * film["earth_edge"]["falls_over_share_of_radius"]
-        for said in (f"{film['copy']['width_mm']:.2f} mm of film wide", f"a field of view of {record:.2f} degrees",
-                     f"has {fitted:.2f} degrees: {100 * (1 - fitted / record):.1f} % under",
-                     f"blurred over {blur:.1f} % of its radius", f"from {min(views):.2f} to {max(views):.2f}"):
-            self.says(said)
-        flat = re.sub(r"\s+", " ", measured)
-        for printed in (f"{film['copy']['width_mm']:.2f} mm of film {record:.2f} degrees",
-                        f"fitted from the photograph {fitted:.2f} degrees",
-                        f"(the fit is {100 * (1 - fitted / record):.1f} % under)",
-                        f"blurred over {blur:.1f} % of its radius",
-                        f"from {min(views):.2f} to {max(views):.2f} degrees", "is inside that range"):
-            self.assertIn(printed, flat)
-        self.assertIn(f"moved from 12.52 to {fitted:.2f} degrees", " ".join(README.split()))
+        implied = scene.implied()
+        self.says(f"{implied['earth_above_horizon']:.1f} degrees up")
+        here = ROOT / "examples" / "earthrise" / "reference"
+        film, edge = (json.loads((here / name).read_text()) for name in ("frame.json", "limb.json"))
+        report = test_earthrise.report
+        lens = report.lens(lambda *a: None, implied)
+        under = 100 * (1 - lens["fitted"] / lens["data_sheet"])
+        over = 100 * (lens["fitted"] / lens["named"] - 1)
+        low, high = lens["range_mm"]
+        flat = " ".join(README.split())
+        for said in (f"the Earth's radius is {edge['earth']['radius_mm']:.3f} mm",
+                     f"was {implied['earth_distance']:,.0f} km away, so the lens was {lens['fitted_mm']:.1f} mm",
+                     f"{film['copy']['width_mm']:.2f} mm of film wide, takes in {lens['fitted']:.2f} degrees",
+                     f"gives {report.LENS_DATA_SHEET} mm, {lens['data_sheet']:.2f} degrees: the fit is {under:.1f} % under",
+                     f'"{report.LENS_NAMED:.0f}-mm", {lens["named"]:.2f} degrees: {over:.1f} % over',
+                     f"the lens is {low:.1f} to {high:.1f} mm",
+                     # the third check: what was guessed, what cancelled it, and what the 0.7 % was
+                     f"stood {100 * (1 - lens['as_the_copy_reads'] / lens['named']):.1f} % under a 250 mm lens",
+                     f"at {scene.HORIZON_HEIGHT} km, which is {100 * lens['air']:.2f} % of the Earth's radius",
+                     f"that takes {-100 * lens['flattening']:.2f} % off",
+                     f"read {100 * lens['copy_beyond']:.1f} % outside the edge",
+                     f"the fit has {lens['fitted']:.2f} degrees",
+                     f"the maker's data sheet has {report.LENS_DATA_SHEET} mm",
+                     f"moved from 12.52 to {lens['as_the_copy_reads']:.2f} degrees: away from the {lens['named']:.2f} that"):
+            self.assertIn(said, flat, said)
+        printed = re.sub(r"\s+", " ", measured)
+        for line in (f"{film['copy']['width_mm']:.2f} mm of film wide, takes in {lens['fitted']:.2f} degrees",
+                     f"so the lens was {lens['fitted_mm']:.1f} mm",
+                     f"(the fit is {under:.1f} % under)", f"(the fit is {over:.1f} % over)",
+                     f"is inside {low:.1f} to {high:.1f} mm; the name's 250 is outside",
+                     f"With the copy's radius the fit is {lens['as_the_copy_reads']:.2f} degrees",
+                     f"{100 * lens['flattening']:+.2f} % in its radius", f"sightings: {100 * lens['air']:+.2f} %",
+                     f"Together {100 * lens['together']:+.2f} %"):
+            self.assertIn(line, printed, line)
         when = scene.WHEN[3] * 3600
         self.says(f"{int(when // 3600)}:{int(when % 3600 // 60)}:{when % 60:.1f} UT")
         compared = (ROOT / "docs" / "earthrise-renderers.txt").read_text(encoding="utf-8")
