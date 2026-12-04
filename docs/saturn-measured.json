@@ -1,0 +1,117 @@
+{
+  "differences": {
+    "photo_vs_blender": {
+      "limb_slant": 0.0003389392290889526,
+      "limb_south": 3.6971116133766024e-05,
+      "ring_centre": 1.0950300734503225e-05,
+      "ring_major": 0.00011284564131353036,
+      "ring_ratio": 0.000319728912596573,
+      "ring_tilt_deg": 0.0010290482835557668,
+      "shadow_mid_deg": 0.06962169652038597,
+      "shadow_width_deg": 0.07898617004846642
+    },
+    "photo_vs_svg": {
+      "limb_slant": 0.0006863554872694189,
+      "limb_south": 0.00013408288887456488,
+      "ring_centre": 1.476972027248547e-05,
+      "ring_major": 2.9953245410718754e-05,
+      "ring_ratio": 9.740261216095725e-05,
+      "ring_tilt_deg": 0.0008695420569466705,
+      "shadow_mid_deg": 0.00035229679352255516,
+      "shadow_width_deg": 0.26827931498905855
+    },
+    "svg_vs_blender": {
+      "limb_slant": 0.0003474162581804663,
+      "limb_south": 9.711177274079885e-05,
+      "ring_centre": 4.1400653056303e-06,
+      "ring_major": 0.00014279888672424912,
+      "ring_ratio": 0.00022232630043561574,
+      "ring_tilt_deg": 0.0001595062266090963,
+      "shadow_mid_deg": 0.06997399331390852,
+      "shadow_width_deg": 0.34726548503752497
+    }
+  },
+  "frame": [
+    2222,
+    1136
+  ],
+  "limits": {
+    "limb_slant": 0.003,
+    "limb_south": 0.003,
+    "ring_centre": 0.002,
+    "ring_major": 0.002,
+    "ring_ratio": 0.002,
+    "ring_tilt_deg": 0.15,
+    "shadow_mid_deg": 1.0,
+    "shadow_width_deg": 1.3
+  },
+  "model": {
+    "distance": 6300000.0,
+    "field_of_view": 3.0635922099909405,
+    "km_per_px": 151.63809069312455,
+    "phase_angle": 72.59997333971208,
+    "shadow_reach": 137390.93708462082,
+    "shadow_short_of_ring": -610.9370846208185,
+    "sun_latitude": -23.7645120804694
+  },
+  "passed": true,
+  "readings": {
+    "blender": {
+      "edge_points": 359,
+      "edge_scatter_px": 0.13096012804764043,
+      "limb_slant": 0.4231985123471683,
+      "limb_south": 0.40571466288261254,
+      "measured_at_width": 2222,
+      "ring_centre": [
+        0.4941282105021931,
+        0.25111760807906747
+      ],
+      "ring_level": 87.0,
+      "ring_major": 0.4061510279916793,
+      "ring_ratio": 0.2578984052706569,
+      "ring_tilt_deg": -0.13889262480225284,
+      "shadow_mid_deg": 166.04977766905074,
+      "shadow_width_deg": 20.864028313729165
+    },
+    "photo": {
+      "edge_points": 301,
+      "edge_scatter_px": 0.18188991202758334,
+      "limb_slant": 0.42285957311807937,
+      "limb_south": 0.4057516339987463,
+      "measured_at_width": 2222,
+      "ring_centre": [
+        0.4941282017500179,
+        0.2511285583763043
+      ],
+      "ring_level": 82.44835748606556,
+      "ring_major": 0.40603818235036576,
+      "ring_ratio": 0.2575786763580603,
+      "ring_tilt_deg": -0.13786357651869707,
+      "shadow_mid_deg": 165.98015597253035,
+      "shadow_width_deg": 20.94301448377763
+    },
+    "svg": {
+      "edge_points": 358,
+      "edge_scatter_px": 0.12274947010036716,
+      "limb_slant": 0.4235459286053488,
+      "limb_south": 0.40561755110987174,
+      "measured_at_width": 2222,
+      "ring_centre": [
+        0.4941263617650475,
+        0.25111390371519476
+      ],
+      "ring_level": 87.0,
+      "ring_major": 0.40600822910495504,
+      "ring_ratio": 0.25767607897022127,
+      "ring_tilt_deg": -0.13873311857564374,
+      "shadow_mid_deg": 165.97980367573683,
+      "shadow_width_deg": 21.21129379876669
+    }
+  },
+  "scene": "saturn",
+  "sha256": {
+    "blender_png": "cf7396f12709c90f06218515aff398e3ef762f1b7ce2cbb5a7c3781c989be899",
+    "generated_svg": "d3477f6774c4fe0c9e272e2e6802dc7cfc7d576724d065bd8168274e4e5aa4ad",
+    "photo_measured": "5797d32f3d7c4d0346a846c488ce15cec6666e09b3a1009319b22b0d3df7bfa3"
+  }
+}
