@@ -1,0 +1,93 @@
+{
+  "strip_scan": {
+    "source": "https://tothemoon.im-ldi.com/data_a70/AS08/extra/AS08-14-2383.med.png",
+    "sha256": "d219b408f0df326f222d6ea86a2934dbfb5f6ce780b3afa79624a0153eac6d95",
+    "pixels": [
+      3540,
+      4005
+    ],
+    "raw_pixels": [
+      14161,
+      16021
+    ],
+    "raw_per_cm": [
+      2019.638906134516,
+      2019.7245604749303
+    ],
+    "px_per_mm_along_the_film": 50.48996232883152
+  },
+  "perforations": [
+    {
+      "holes": 16,
+      "pitch_px": 239.8083543020573,
+      "scatter_px": 0.14919788728425076,
+      "pitch_mm": 4.749624345929021
+    },
+    {
+      "holes": 16,
+      "pitch_px": 239.8111141833198,
+      "scatter_px": 0.22673703265903583,
+      "pitch_mm": 4.74967900790806
+    }
+  ],
+  "perforation_pitch_mm": 4.7498,
+  "frame": {
+    "left": 599.1742087029503,
+    "right": 3394.1337529250095,
+    "bottom": 3120.727728617317,
+    "along_the_film_px": 2794.9595442220593,
+    "along_the_film_mm": 55.356736573083964,
+    "between_readings_px": 0.2956146475950013
+  },
+  "copy": {
+    "scale": 0.927966999100455,
+    "scale_from_the_earths_radius": 0.9259712447591716,
+    "turn_deg": 0.47922189984742053,
+    "horizon_miss_px": 0.6740470924158601,
+    "horizon_miss_at_scale_0p2_percent_off_px": 1.5972091505188482,
+    "columns": 370,
+    "width_px": 2783.900997301365,
+    "width_mm": 55.1377119113369,
+    "share_of_the_frame": 0.996043396426415
+  },
+  "lens_mm": 250.0,
+  "field_of_view": {
+    "record": 12.58577996478449,
+    "fitted": 12.517237807230801
+  },
+  "earth_edge": {
+    "falls_over_share_of_radius": 0.01849999999999804,
+    "readings": {
+      "where measure.py reads it": {
+        "earth_radius": 0.0768657950575768,
+        "focal": 4.5591343904661485,
+        "field_of_view": 12.517225848734368
+      },
+      "where the picture passes level 12 of 255": {
+        "earth_radius": 0.07709745157435087,
+        "focal": 4.572883847563975,
+        "field_of_view": 12.479887181695933
+      },
+      "where it passes level 40": {
+        "earth_radius": 0.07668236587638508,
+        "focal": 4.548247347599716,
+        "field_of_view": 12.546949449528594
+      },
+      "where it passes level 90": {
+        "earth_radius": 0.07629695565108467,
+        "focal": 4.525372121292807,
+        "field_of_view": 12.60986331257993
+      },
+      "where it falls fastest": {
+        "earth_radius": 0.07612330228553485,
+        "focal": 4.515065269591877,
+        "field_of_view": 12.638416116111605
+      },
+      "at half the brightness of the disc": {
+        "earth_radius": 0.07617690938748088,
+        "focal": 4.518247014025923,
+        "field_of_view": 12.629588080439426
+      }
+    }
+  }
+}

@@ -38,7 +38,23 @@ Earthrise: the photograph, the description and the two builds
      "the sunset terminator crosses Africa"                       95 % of it between 30 S and 30 N is over land, at 6 to 34 E
      "the South Pole ... near the left end of the terminator"     0.37 Earth radii from the left end, 1.95 from the right
      "North and South America are under the clouds"               Brasilia in view and sunlit; Buenos Aires in view and sunlit; New York in view and sunlit; Mexico City beyond the edge
-   The field of view was fitted: 12.52 degrees. The lens is widely reported as 250 mm; that would
-   make the frame 54.8 mm wide. Neither the lens nor the frame was checked at a primary source here.
+
+4. THE LENS AND THE FILM
+   field of view of NASA's copy   fitted from the photograph               12.52 degrees
+                                  the record: 250 mm and 55.14 mm of film  12.59 degrees   (the fit is 0.5 % under)
+   The lens is on record. NASA's index of this film (SP-201, table A-IV) notes "250-mm" against
+   frame 2383, and gives that lens "a field of view of 12.5 [degrees] side" on a "format size of 55
+   by 55 mm". The film is measured (frame.py): in a scan of the strip the frame is 55.36 mm along
+   the film, and NASA's copy shows 99.6 % of that. The scan's pixel is checked on the film's own
+   perforations: 4.7496 and 4.7497 mm apart in the scan, 4.7498 by the standard for 70 mm film.
+   The photograph cannot settle the lens much more closely than that. The Earth's edge is blurred
+   over 1.8 % of its radius, and the fit follows wherever on that the edge is read, from 12.48 to 12.64 degrees:
+       where measure.py reads it                  12.52 degrees
+       where the picture passes level 12 of 255   12.48 degrees
+       where it passes level 40                   12.55 degrees
+       where it passes level 90                   12.61 degrees
+       where it falls fastest                     12.64 degrees
+       at half the brightness of the disc         12.63 degrees
+   The record's 12.59 is inside that range.
 
 report: both builds match the description in all six measurements

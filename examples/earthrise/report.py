@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """report.py -- the photograph, the description and the two builds, measured the same way.
 
-Three questions, kept apart:
+Four questions, kept apart:
 
   1. Do the two builds show what the description says?   measure.py reads the same six numbers
      off a render of the SVG and off the Blender render; they must match the geometry.
@@ -9,6 +9,8 @@ Three questions, kept apart:
      phase comes from the date alone; the photograph's is measured.
   3. Does the fit agree with the record?   Where the spacecraft was is fitted from the
      photograph; NASA published where it was, from the flight's own tracking.
+  4. And the lens?   The fit gives the camera a field of view; NASA's index of the film says
+     which lens was on it, and frame.py measured how much film NASA's copy shows.
 
     python examples/earthrise/report.py [--blender PNG] [--save FILE]
 
@@ -89,6 +91,41 @@ def spread(say):
         return None
     return ((min(f[0] for f in found), max(f[0] for f in found)),
             (min(f[1] for f in found), max(f[1] for f in found)))
+
+
+def lens(say, fitted):
+    """The field of view the fit found, beside the one the record gives: frame.py measured how
+    much film NASA's copy shows (reference/frame.json), and NASA says which lens was on."""
+    import math
+    at = HERE / "reference" / "frame.json"
+    if not at.is_file():
+        say("   NOT MEASURED: no reference/frame.json (frame.py writes it)")
+        return None
+    got = json.loads(at.read_text())
+    film, focal = got["copy"]["width_mm"], got["lens_mm"]
+    record = math.degrees(2 * math.atan(film / 2 / focal))
+    say(f"   field of view of NASA's copy   fitted from the photograph               {fitted:.2f} degrees")
+    say(f"                                  the record: {focal:.0f} mm and {film:.2f} mm of film  "
+        f"{record:.2f} degrees   (the fit is {100 * abs(fitted / record - 1):.1f} % "
+        f"{'under' if fitted < record else 'over'})")
+    say(f"   The lens is on record. NASA's index of this film (SP-201, table A-IV) notes \"250-mm\" against")
+    say(f"   frame 2383, and gives that lens \"a field of view of 12.5 [degrees] side\" on a \"format size of 55")
+    say(f"   by 55 mm\". The film is measured (frame.py): in a scan of the strip the frame is "
+        f"{got['frame']['along_the_film_mm']:.2f} mm along")
+    say(f"   the film, and NASA's copy shows {100 * got['copy']['share_of_the_frame']:.1f} % of that. "
+        f"The scan's pixel is checked on the film's own")
+    say(f"   perforations: " + " and ".join(f"{row['pitch_mm']:.4f}" for row in got["perforations"])
+        + f" mm apart in the scan, {got['perforation_pitch_mm']:.4f} by the standard for 70 mm film.")
+    edge = got["earth_edge"]
+    views = [reading["field_of_view"] for reading in edge["readings"].values()]
+    say(f"   The photograph cannot settle the lens much more closely than that. The Earth's edge is blurred")
+    say(f"   over {100 * edge['falls_over_share_of_radius']:.1f} % of its radius, and the fit follows "
+        f"wherever on that the edge is read, from {min(views):.2f} to {max(views):.2f} degrees:")
+    for name, reading in edge["readings"].items():
+        say(f"       {name:42s} {reading['field_of_view']:.2f} degrees")
+    say(f"   The record's {record:.2f} is " + ("inside" if min(views) <= record <= max(views) else "OUTSIDE")
+        + " that range.")
+    return record
 
 
 def main(argv=None) -> int:
@@ -190,10 +227,10 @@ def main(argv=None) -> int:
                                       else "in view, in the night" if implied["places"][name][0]
                                       else "beyond the edge") for name, _, _ in scene.AMERICAS))):
         say(f"     {said:60s} {gives}")
-    say(f"   The field of view was fitted: {implied['field_of_view']:.2f} degrees. The lens is widely "
-        f"reported as 250 mm; that would")
-    say(f"   make the frame {implied['frame_for_250mm']:.1f} mm wide. Neither the lens nor the "
-        f"frame was checked at a primary source here.")
+    say()
+
+    say("4. THE LENS AND THE FILM")
+    lens(say, implied["field_of_view"])
     say()
     if off:
         say(f"report: {len(off)} measurement(s) of a build do not match the description")

@@ -1,4 +1,5 @@
 """The README does not drift from the code it describes."""
+import json
 import re
 import unittest
 
@@ -75,6 +76,21 @@ class Readme(unittest.TestCase):
                   f"{st.counts['patches']} patches")
         self.says(f"a stack of\n{len(scene.SHADE_LEVELS)} black shapes")
         self.says(f"{scene.implied()['earth_above_horizon']:.1f} degrees up")
+        film = json.loads((ROOT / "examples" / "earthrise" / "reference" / "frame.json").read_text())
+        views = [r["field_of_view"] for r in film["earth_edge"]["readings"].values()]
+        record, fitted = film["field_of_view"]["record"], film["field_of_view"]["fitted"]
+        blur = 100 * film["earth_edge"]["falls_over_share_of_radius"]
+        for said in (f"{film['copy']['width_mm']:.2f} mm of film wide", f"a field of view of {record:.2f} degrees",
+                     f"has {fitted:.2f} degrees: {100 * (1 - fitted / record):.1f} % under",
+                     f"blurred over {blur:.1f} % of its radius", f"from {min(views):.2f} to {max(views):.2f}"):
+            self.says(said)
+        flat = re.sub(r"\s+", " ", measured)
+        for printed in (f"{film['copy']['width_mm']:.2f} mm of film {record:.2f} degrees",
+                        f"fitted from the photograph {fitted:.2f} degrees",
+                        f"(the fit is {100 * (1 - fitted / record):.1f} % under)",
+                        f"blurred over {blur:.1f} % of its radius",
+                        f"from {min(views):.2f} to {max(views):.2f} degrees", "is inside that range"):
+            self.assertIn(printed, flat)
         compared = (ROOT / "docs" / "earthrise-renderers.txt").read_text(encoding="utf-8")
         worst = re.search(r"shapes \(no type\).*worst pixel (\d+) \(limit", compared).group(1)
         self.says(f"agree on this scene to {worst} levels of 255")

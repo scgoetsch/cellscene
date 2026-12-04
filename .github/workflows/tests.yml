@@ -63,7 +63,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin libcairo2 fontconfig
-          python -m pip install ".[render]"
+          python -m pip install ".[render]" numpy
       - name: Give both renderers the font the scenes are measured on
         run: |
           mkdir -p ~/.local/share/fonts
@@ -73,7 +73,7 @@ jobs:
       - name: Versions
         run: |
           rsvg-convert --version
-          python -c "import cairosvg, PIL; print('cairosvg', cairosvg.__version__, 'Pillow', PIL.__version__)"
+          python -c "import cairosvg, PIL, numpy; print('cairosvg', cairosvg.__version__, 'Pillow', PIL.__version__, 'numpy', numpy.__version__)"
       - name: Tests, renderers required
         run: python -m unittest discover -s tests -v
       - name: Compare the two renderers on the examples

@@ -9,6 +9,7 @@ import contextlib
 import dataclasses
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -20,6 +21,7 @@ sys.path.insert(0, str(ROOT / "examples" / "earthrise"))
 
 import earthrise  # noqa: E402
 import fit  # noqa: E402
+import frame  # noqa: E402
 import report  # noqa: E402
 import scene  # noqa: E402
 import sky  # noqa: E402
@@ -264,6 +266,144 @@ class ThePictures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             _, worst = blender_build.build(300, 4, Path(d) / "picture.png", say=lambda *a: None)
         self.assertLess(worst, blender_build.AGREE)
+
+
+def numpy_or_skip(case):
+    """numpy and Pillow, for the tests of frame.py; where renderers are required, so are they."""
+    try:
+        import numpy
+        import PIL  # noqa: F401
+    except ImportError as e:
+        if os.environ.get("CELLSCENE_REQUIRE_RENDERERS"):
+            raise
+        case.skipTest(f"needs numpy and Pillow ({e})")
+    return numpy
+
+
+def a_view(np, size, radius, scale=1.0, turn=0.0, blur=2.0):
+    """A sky, a part-lit Earth and a rough lunar horizon, laid out as the photograph is and drawn
+    at any scale and turn about the Earth's centre: -> the picture, and where the Earth is in it."""
+    earth = (0.566 * size, 0.537 * size)
+    v, u = np.mgrid[0:size, 0:size].astype(float)
+    c, d = math.cos(turn), math.sin(turn)
+    du, dv = u - earth[0], v - earth[1]
+    x, y = scale * (c * du - d * dv), scale * (d * du + c * dv)
+    soft = 0.4 * blur * scale                             # the same blur on the film, at any scale
+    step = lambda t: 1 / (1 + np.exp(-np.clip(t / soft, -50, 50)))      # noqa: E731
+    lit = step(radius - np.hypot(x, y)) * step(0.3 * radius - 0.5 * x - y)      # limb, terminator
+    skyline = (3.33 * radius + 0.1076 * x + 0.16 * radius * np.sin(x / (1.7 * radius))
+               + 0.065 * radius * np.sin(x / (0.37 * radius)))
+    return 2 + 200 * lit + 110 * step(y - skyline), earth
+
+
+class TheFrame(unittest.TestCase):
+    """reference/frame.json is what frame.py measured on a scan that is not kept here. These hold
+    its arithmetic, what the report and the README say of it, and the measuring itself: on
+    pictures made here, whose answers are known."""
+
+    def setUp(self):
+        self.got = json.loads((HERE / "reference" / "frame.json").read_text())
+
+    def test_the_millimetres_follow_from_the_pixels(self):
+        got, scan = self.got, self.got["strip_scan"]
+        self.assertEqual((scan["raw_pixels"], scan["raw_per_cm"]), (list(frame.RAW_PIXELS), list(frame.RAW_PER_CM)))
+        per_mm = scan["raw_per_cm"][1] / 10 / (scan["raw_pixels"][1] / scan["pixels"][1])
+        self.assertAlmostEqual(scan["px_per_mm_along_the_film"], per_mm, places=9)
+        self.assertAlmostEqual(got["frame"]["along_the_film_mm"], got["frame"]["along_the_film_px"] / per_mm, places=9)
+        copy = got["copy"]
+        self.assertAlmostEqual(copy["width_px"], 3000 * copy["scale"], places=6)
+        self.assertAlmostEqual(copy["width_mm"], copy["width_px"] / per_mm, places=9)
+        self.assertAlmostEqual(copy["share_of_the_frame"], copy["width_px"] / got["frame"]["along_the_film_px"], places=9)
+        self.assertAlmostEqual(got["field_of_view"]["record"],
+                               math.degrees(2 * math.atan(copy["width_mm"] / 2 / got["lens_mm"])), places=9)
+
+    def test_the_scans_pixel_is_what_the_perforations_say(self):
+        self.assertAlmostEqual(self.got["perforation_pitch_mm"], 0.1870 * 25.4, places=9)
+        for row in self.got["perforations"]:
+            self.assertEqual(row["holes"], 16)
+            self.assertLess(abs(row["pitch_mm"] / self.got["perforation_pitch_mm"] - 1), 0.0005)
+
+    def test_the_copy_is_all_but_a_sliver_of_the_frame(self):
+        copy = self.got["copy"]
+        self.assertGreater(copy["share_of_the_frame"], 0.99)
+        self.assertLess(copy["share_of_the_frame"], 1.0)
+        self.assertLess(abs(self.got["frame"]["along_the_film_mm"] - 55.0), 0.6)      # NASA: "55 by 55 mm"
+        # the horizon pins the scale: a fifth of a percent off, it misses twice as badly
+        self.assertGreater(copy["horizon_miss_at_scale_0p2_percent_off_px"], 2 * copy["horizon_miss_px"])
+        self.assertLess(abs(copy["scale_from_the_earths_radius"] / copy["scale"] - 1), 0.005)
+
+    def test_the_fit_is_within_a_percent_of_the_record_and_no_better_than_the_edge_allows(self):
+        view, edge = self.got["field_of_view"], self.got["earth_edge"]["readings"]
+        self.assertAlmostEqual(view["fitted"], frame.view(scene.FOCAL), places=6)
+        self.assertLess(abs(view["fitted"] / view["record"] - 1), 0.01)
+        measured = json.loads((HERE / "reference" / "measured.json").read_text())
+        first = edge["where measure.py reads it"]
+        self.assertEqual(first["earth_radius"], measured["earth_radius"])
+        self.assertAlmostEqual(first["field_of_view"], view["fitted"], places=3)
+        views = [reading["field_of_view"] for reading in edge.values()]
+        self.assertLess(min(views), view["record"])
+        self.assertGreater(max(views), view["record"])
+        self.assertGreater(max(views) / min(views) - 1, 0.01)        # the edge is that soft
+
+    def test_the_report_sets_the_fit_beside_the_record(self):
+        said = []
+        record = report.lens(said.append, frame.view(scene.FOCAL))
+        self.assertAlmostEqual(record, self.got["field_of_view"]["record"], places=9)
+        text = "\n".join(said)
+        self.assertIn(f"{record:.2f} degrees", text)
+        self.assertIn("is inside that range", text)
+        self.assertNotIn("OUTSIDE", text)
+
+    def test_a_disc_of_known_size_is_read_to_a_thousandth(self):
+        np = numpy_or_skip(self)
+        picture, (ex, ey) = a_view(np, 1200, 92.0)
+        cx, cy, r = frame.find_earth(picture)
+        self.assertLess(abs(r / 92.0 - 1), 0.001)
+        self.assertLess(math.hypot(cx - ex, cy - ey), 0.2)
+        self.assertLess(abs(frame.edge(picture, cx, cy, r, "steepest")[2] / 92.0 - 1), 0.003)
+        # a level low on a blurred edge reads the disc too large, as measure.py's level does
+        self.assertGreater(frame.edge(picture, cx, cy, r, 40)[2] / 92.0 - 1, 0.01)
+        self.assertGreater(frame.edge(picture, cx, cy, r, 12)[2] / 92.0 - 1, 0.02)
+
+    def test_perforations_of_known_spacing(self):
+        np = numpy_or_skip(self)
+        strip = np.full((2000, 1000), 2.0, dtype=np.float32)
+        for k in range(15):
+            top = 37.3 + 123.4 * k
+            rows = np.arange(2000)
+            hole = np.clip(np.minimum(rows - top, top + 52.0 - rows) + 0.5, 0, 1)      # soft-edged
+            for lo, hi in frame.HOLES:
+                strip[:, int(lo * 1000) - 5:int(hi * 1000) + 5] += (200 * hole)[:, None]
+        for row in frame.perforations(strip):
+            self.assertEqual(row["holes"], 15)
+            self.assertAlmostEqual(row["pitch_px"], 123.4, delta=0.02)
+
+    def test_a_copy_of_known_scale_and_turn_is_laid_where_it_belongs(self):
+        np = numpy_or_skip(self)
+        scan, _ = a_view(np, 1300, 100.0)
+        for scale, turn in ((0.9267, 0.48), (1.08, -0.7)):
+            with self.subTest(scale=scale, turn=turn):
+                copy, _ = a_view(np, int(0.97 * 1300 / scale), 100.0, scale, math.radians(turn))
+                got = frame.lay(copy, scan)
+                self.assertLess(abs(got["scale"] / scale - 1), 0.001)
+                self.assertAlmostEqual(got["turn_deg"], turn, delta=0.03)
+                self.assertGreater(got["horizon_miss_at_scale_0p2_percent_off_px"], 2 * got["horizon_miss_px"])
+
+    def test_the_strip_scan_measures_what_is_on_file(self):
+        """Only where the scan is: CELLSCENE_STRIP_SCAN names the file frame.py's docstring gives."""
+        path = os.environ.get("CELLSCENE_STRIP_SCAN")
+        if not path:
+            self.skipTest("set CELLSCENE_STRIP_SCAN to the strip scan to measure it again")
+        numpy_or_skip(self)
+        again = frame.measure(path, say=lambda *a: None)
+        self.assertEqual(again["strip_scan"]["sha256"], self.got["strip_scan"]["sha256"])
+        for key in ("along_the_film_mm",):
+            self.assertAlmostEqual(again["frame"][key], self.got["frame"][key], delta=0.01)
+        self.assertAlmostEqual(again["copy"]["width_mm"], self.got["copy"]["width_mm"], delta=0.02)
+        self.assertAlmostEqual(again["field_of_view"]["record"], self.got["field_of_view"]["record"], delta=0.005)
+        for name, reading in again["earth_edge"]["readings"].items():
+            self.assertAlmostEqual(reading["field_of_view"], self.got["earth_edge"]["readings"][name]["field_of_view"],
+                                   delta=0.01)
 
 
 if __name__ == "__main__":

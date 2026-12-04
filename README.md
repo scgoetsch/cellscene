@@ -225,8 +225,15 @@ given ([the full report](docs/earthrise-measured.txt), written by
 | Where the spacecraft was | Fitted from the photograph alone: 113.9 E, 11.1 S. NASA, from the flight's tracking: 113.8 E, 11.2 S. That is 4 km apart on the ground. Read at other brightness levels the photograph gives 10.0 to 11.7 S, so it pins the latitude to about a degree and the closeness of the match is partly luck |
 | The Earth's phase | From the date alone, 0.700 of the disc is sunlit. The photograph reads 0.677, the SVG 0.690, the Blender render 0.689: a picture reads less than the geometry, because light fades toward a terminator |
 | NASA's caption | "The sunset terminator crosses Africa", "the South Pole is ... near the left end of the terminator", the Americas sunlit: all three follow from the description. Its "about five degrees above the lunar horizon" does not: the Earth's centre is 3.2 degrees up |
+| The lens | NASA's index of the film notes the 250 mm lens against this frame. A scan of the film strip, its pixel size checked on the film's own perforations, shows NASA's copy to be 55.14 mm of film wide, and 250 mm over that is a field of view of 12.59 degrees. The fit, given neither number, has 12.52 degrees: 0.5 % under. The photograph cannot do much better: the Earth's edge is blurred over 1.8 % of its radius, and read elsewhere on that blur the fit moves from 12.48 to 12.64 |
 | The two builds | Measured the way the photograph was, both put the Earth's centre, its radius and the horizon within 0.0006 of the frame's width of where the description says (under a pixel at 1500 px), the horizon's tilt within 0.05 degrees and the Sun's direction within 0.1 |
 | The two cameras | Blender's own camera and this package's put 70 points within 0.01 px of each other on a 1500 px frame |
+
+The measuring is tested too, on pictures drawn for the purpose whose answers are known
+([`frame.py`](examples/earthrise/frame.py) lays NASA's copy on a scan of the film). Those tests
+found two mistakes in it before its numbers were used: the horizon was read up to a pixel low,
+which moved the answer by 0.1 %, and rays that met the Earth's terminator before its edge
+shrank the Earth by 1 %.
 
 The SVG holds no image, filter, mask or clipping path. The Earth's falling light is a stack of
 20 black shapes, each the part of the face where the Sun stands lower than some height; each
@@ -250,6 +257,7 @@ Building it found three things, each in a different way:
 python -m cellscene build examples/earthrise/earthrise.py -o earthrise.svg
 python examples/earthrise/blender_build.py --png earthrise_blender.png   # needs bpy, numpy, Pillow
 python examples/earthrise/report.py                                       # needs Pillow and a renderer
+python examples/earthrise/frame.py STRIP.png                              # needs numpy, Pillow and a scan it names
 ```
 
 The photograph is NASA's and is not under this repository's licence; see
@@ -298,9 +306,9 @@ The Illustrator and browser reports are of an earlier set of scenes, not of the 
 python -m unittest discover -s tests
 ```
 
-85 tests, standard library only; the ten that need a renderer, Pillow or Blender skip
-without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a missing renderer is a failure instead.
-Among them:
+94 tests, standard library only; the 14 that need a renderer, Pillow, numpy, Blender or
+a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
+missing renderer, Pillow or numpy is a failure instead. Among them:
 
 - **17 deliberate faults against the checks**: lipids spaced too tightly, two membranes whose
   fifth rows meet, a label moved out of its body, a word changed in the file, a filter slipped in,

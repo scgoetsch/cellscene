@@ -38,6 +38,22 @@ uses 16:40.
 `measured.json` is what `measure.py` reads off the photograph: the six numbers the camera in
 `scene.py` is fitted to, and the Earth's phase, which it is not.
 
+## The lens and the film
+
+`scene.py` takes neither from the record: the camera's field of view is fitted. They are here
+to hold the fit against (`report.py`, section 4).
+
+| | |
+|---|---|
+| The lens | NASA SP-201, *Analysis of Apollo 8 Photography and Visual Observations* (1969), <https://ntrs.nasa.gov/citations/19700005062>. Table A-IV, "Apollo 8 Magazine B, SO-368 Film", has against frame 2383: "Earth above hor, good 250-mm". Page 108: the Sonnar f/5.6, 250-mm lens "has a field of view of 12.5° side and 17.6° diagonal". Page 123, measured on the flight hardware: "The 250-mm lens focuses at 250.22 mm in the blue and 249.62 mm in the red" |
+| The frame | The same, page 65: "The photography was exposed on 70-mm film, resulting in a format size of 55 by 55 mm" |
+| The film strip | The raw scan of this frame made for NASA's Johnson Space Center and Arizona State University, <https://tothemoon.im-ldi.com/data_a70/AS08/raw/AS08-14-2383.tif> (1.36 GB): 14161 x 16021 px and, by its own header, 2019.64 px per cm across the film and 2019.72 along it. The archive says its raw scans "are in the public domain". `frame.py` reads the quarter-size copy beside it, <https://tothemoon.im-ldi.com/data_a70/AS08/extra/AS08-14-2383.med.png> (11,812,205 bytes, sha256 `d219b408f0df326f222d6ea86a2934dbfb5f6ce780b3afa79624a0153eac6d95` on 2026-12-03). Neither is kept here |
+| The perforations | 0.1870 in (4.750 mm) apart, the pitch SMPTE ST 119 gives for perforated 70 mm film. The standard for this still-camera stock itself was not read; the scan has them 4.7496 and 4.7497 mm apart |
+
+`frame.json` is what `frame.py` measures on that scan: the frame is 55.36 mm along the film,
+and NASA's copy shows 99.6 % of it, 55.14 mm. The frame's other side, across the film, ends
+in black sky against black film and was not measured.
+
 ## The coastlines
 
 `../land.json` is Natural Earth's 1:110m land polygons, which are in the public domain
