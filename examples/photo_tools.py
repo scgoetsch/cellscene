@@ -202,9 +202,10 @@ class Blender:
 
     def finish(self, png, blend=None):
         sc = self.scene
-        sc.render.filepath = str(Path(png).resolve())
         if blend:
-            self.bpy.ops.wm.save_as_mainfile(filepath=str(Path(blend).resolve()))
+            sc.render.filepath = '//' + Path(png).name
+            self.bpy.ops.wm.save_as_mainfile(filepath=str(Path(blend).resolve()), relative_remap=False)
+        sc.render.filepath = str(Path(png).resolve())
         self.bpy.ops.render.render(write_still=True)
 
 

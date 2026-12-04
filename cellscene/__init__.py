@@ -13,7 +13,7 @@ from .stage import Stage, View
 from .style import COLOURS, LAYERS, PALETTE, Style
 from .view3d import Camera
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["Stage", "View", "Style", "Light", "Font", "Path", "turtle", "offset_steps",
            "knots_from_segments", "circle_knots", "extend_knots", "COLOURS", "PALETTE", "LAYERS",
            "Camera", "__version__"]

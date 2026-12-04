@@ -52,7 +52,7 @@ class Readme(unittest.TestCase):
                   for n in EXAMPLES]
         self.says(f"{min(ratios):.1f} to {max(ratios):.1f} times the size")
         total = unittest.defaultTestLoader.discover(str(ROOT / "tests")).countTestCases()
-        self.says(f"{total} tests, standard library only")
+        self.says(f"{total} tests discovered in a standard-library environment")
         import test_earthrise
         self.says(f"**{len(test_earthrise.FAULTS)} deliberate faults against the Earthrise scene**")
         flat = [name for name, _, _ in check_scene(test_earthrise.earthrise.stage)][5:]

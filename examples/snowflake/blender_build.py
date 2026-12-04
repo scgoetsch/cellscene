@@ -203,12 +203,13 @@ def main(argv=None) -> int:
     png.parent.mkdir(parents=True, exist_ok=True)
     print("blender_build: building")
     bpy, worst = build(a.size, a.samples)
-    if a.blend:
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path(a.blend).resolve()))
-        print(f"  saved {a.blend}")
     if worst > AGREE:
         print(f"blender_build: the camera and the page DISAGREE by {worst:.3f} px; not rendered", file=sys.stderr)
         return 1
+    if a.blend:
+        bpy.context.scene.render.filepath = '//' + png.name
+        bpy.ops.wm.save_as_mainfile(filepath=str(Path(a.blend).resolve()), relative_remap=False)
+        print(f"  saved {a.blend}")
     started = time.time()
     bpy.context.scene.render.filepath = str(png)
     bpy.ops.render.render(write_still=True)

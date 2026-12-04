@@ -320,7 +320,20 @@ The photograph is NASA's and is not under this repository's licence; see
 
 ## More photographs as scenes
 
-- [Bentley's snow crystal No. 842](examples/snowflake/README.md): one half-arm instanced twelve times, as an editable SVG and a Blender relief. The comparison measures the repeatable outline rather than trying to reproduce transmitted light through ice.
+Each example has an editable SVG, a Blender builder, a reference image or download record,
+source and rights notes, and a measurement report. These are geometric illustrations, not
+photorealistic reproductions or unique reconstructions of the original cameras.
+
+- [Cassini's Saturn mosaic](examples/saturn/README.md): an oblate globe, ring geometry, and mutual shadows. The source photo is downloaded separately.
+- [Ansel Adams's Tetons and Snake River](examples/tetons/README.md): a DEM-derived ridge above a graphic foreground.
+- [First flight of the Wright Flyer](examples/flyer/README.md): a projected airframe calibrated to features in the print. The held-out droop test did not reproduce the documented value.
+- [Bentley's snow crystal No. 842](examples/snowflake/README.md): one half-arm instanced twelve times, as an editable SVG and a Blender relief.
+- [Muybridge's Horse in Motion](examples/horse/README.md): all twelve poses from one articulated figure, with an explicitly invented depth ordering.
+
+Build each SVG with `python -m cellscene build examples/NAME/NAME.py -o NAME.svg`.
+Each example's `blender_build.py` can save a `.blend` and render a PNG, and the links give the
+exact commands to check the outputs. Local Blender validation used Blender 4.5.3 LTS (`bpy`),
+Python 3.11, and measured the renders separately from the SVGs.
 
 ## Two renderers, measured
 
@@ -366,7 +379,7 @@ examples here. There is no report of the Earthrise file in Illustrator.
 python -m unittest discover -s tests
 ```
 
-143 tests, standard library only; the 30 that need a renderer, Pillow, numpy, Blender or
+156 tests discovered in a standard-library environment; the 35 that need a renderer, Pillow, numpy, Blender or
 a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
 missing renderer, Pillow or numpy is a failure instead. Among them:
 
@@ -387,15 +400,14 @@ missing renderer, Pillow or numpy is a failure instead. Among them:
 
 - It is not a renderer: no cast shadows, reflections or textures. Mottling on a body is a few
   soft discs.
-- In three dimensions it knows spheres and flat things lying on a surface, and nothing else:
-  no meshes, no hidden-surface removal beyond a sphere's own edge. Light falling across a sphere
-  is drawn in steps.
+- The SVG kit has no general mesh renderer or depth buffer. Example geometry can project its own
+  surfaces or contours; the companion Blender builders handle mesh occlusion where needed.
 - The parts are the ones listed above. A new kind of object means writing a new method.
 - One font at a time, TrueType outlines only, one weight.
 - A label is fitted inside its body by shrinking it; a label too long for its body comes out small.
 - Pictures are checked for consistency, not for biology. The examples are toy layouts with
   placeholder names.
-- Version 0.2: names and defaults may change.
+- Version 0.3: names and defaults may change.
 
 ## Where it came from
 
@@ -408,5 +420,6 @@ part of this repository.
 The code is MIT; see [LICENSE](LICENSE). The bundled font, Liberation Sans Bold 2.1.5, is not
 covered by that licence: it is under the SIL Open Font License 1.1; see
 [cellscene/fonts/LICENSE-OFL.txt](cellscene/fonts/LICENSE-OFL.txt).
-The Earthrise example carries a NASA photograph and Natural Earth coastlines, neither under the
-MIT licence; see [examples/earthrise/reference/README.md](examples/earthrise/reference/README.md).
+The photographs and terrain-derived data are not covered by the code licence. Each photo example's
+`reference/README.md` gives the specific source, rights statement, and credit. For Earthrise's
+NASA photograph and Natural Earth coastlines, see [its reference notes](examples/earthrise/reference/README.md).
