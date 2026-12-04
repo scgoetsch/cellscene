@@ -69,7 +69,7 @@ class Readme(unittest.TestCase):
         fitted = f"{scene.LONGITUDE:.1f} E  {-scene.LATITUDE:.1f} S"
         self.assertIn(fitted, measured)
         self.says(f"{scene.LONGITUDE:.1f} E, {-scene.LATITUDE:.1f} S")
-        for number in ("4 km", "0.700", "0.677", "0.690", "0.689", "10.0 and 11.7 S"):
+        for number in ("5 km", "0.700", "0.677", "0.690", "0.689", "10.0 and 11.7 S"):
             self.assertIn(number, measured, number)
             self.says(number.replace(" and ", " to "))
         self.says(f"{st.counts['clouds']:,} clouds, {st.counts['craters']} craters, "
@@ -91,6 +91,9 @@ class Readme(unittest.TestCase):
                         f"blurred over {blur:.1f} % of its radius",
                         f"from {min(views):.2f} to {max(views):.2f} degrees", "is inside that range"):
             self.assertIn(printed, flat)
+        self.assertIn(f"moved from 12.52 to {fitted:.2f} degrees", " ".join(README.split()))
+        when = scene.WHEN[3] * 3600
+        self.says(f"{int(when // 3600)}:{int(when % 3600 // 60)}:{when % 60:.1f} UT")
         compared = (ROOT / "docs" / "earthrise-renderers.txt").read_text(encoding="utf-8")
         worst = re.search(r"shapes \(no type\).*worst pixel (\d+) \(limit", compared).group(1)
         self.says(f"agree on this scene to {worst} levels of 255")

@@ -201,9 +201,11 @@ and the right are built from one file,
 the Sun, the Earth, the Moon and the camera were, and every number in it is one of four kinds:
 
 - **Derived** from the date and time: where the Sun and the Moon were and how the Earth and the
-  Moon were turned ([`sky.py`](examples/earthrise/sky.py), low-precision series; a test holds
-  them within 0.3 degrees of the JPL Horizons ephemeris at four dates).
-- **Documented**: the time, from NASA's caption, and the height of the orbit.
+  Moon were turned ([`sky.py`](examples/earthrise/sky.py): the principal terms of the lunar
+  theory; at eight dates from 1910 to 2024 a test holds the Moon within 0.003 degrees and 10 km
+  of the JPL Horizons ephemeris).
+- **Documented**: the time, 16:39:39.8 UT, from NASA's reconstruction of those minutes and the
+  mission's clock, and the height of the orbit.
 - **Fitted**: six numbers, to six measurements of the photograph
   ([`measure.py`](examples/earthrise/measure.py), [`fit.py`](examples/earthrise/fit.py)): where
   the spacecraft was, where the camera pointed and how it was rolled, and its field of view.
@@ -222,11 +224,11 @@ given ([the full report](docs/earthrise-measured.txt), written by
 
 | | |
 |---|---|
-| Where the spacecraft was | Fitted from the photograph alone: 113.9 E, 11.1 S. NASA, from the flight's tracking: 113.8 E, 11.2 S. That is 4 km apart on the ground. Read at other brightness levels the photograph gives 10.0 to 11.7 S, so it pins the latitude to about a degree and the closeness of the match is partly luck |
+| Where the spacecraft was | Fitted from the photograph alone: 114.0 E, 11.1 S. NASA, from the flight's tracking: 113.8 E, 11.2 S. That is 5 km apart on the ground. Read at other brightness levels the photograph gives 10.0 to 11.7 S, so it pins the latitude to about a degree and the closeness of the match is partly luck. NASA's page does not say what moment it took the photograph to be; the spacecraft crossed a degree of longitude every 20 seconds |
 | The Earth's phase | From the date alone, 0.700 of the disc is sunlit. The photograph reads 0.677, the SVG 0.690, the Blender render 0.689: a picture reads less than the geometry, because light fades toward a terminator |
 | NASA's caption | "The sunset terminator crosses Africa", "the South Pole is ... near the left end of the terminator", the Americas sunlit: all three follow from the description. Its "about five degrees above the lunar horizon" does not: the Earth's centre is 3.2 degrees up |
-| The lens | NASA's index of the film notes the 250 mm lens against this frame. A scan of the film strip, its pixel size checked on the film's own perforations, shows NASA's copy to be 55.14 mm of film wide, and 250 mm over that is a field of view of 12.59 degrees. The fit, given neither number, has 12.52 degrees: 0.5 % under. The photograph cannot do much better: the Earth's edge is blurred over 1.8 % of its radius, and read elsewhere on that blur the fit moves from 12.48 to 12.64 |
-| The two builds | Measured the way the photograph was, both put the Earth's centre, its radius and the horizon within 0.0006 of the frame's width of where the description says (under a pixel at 1500 px), the horizon's tilt within 0.05 degrees and the Sun's direction within 0.1 |
+| The lens | NASA's index of the film notes the 250 mm lens against this frame. A scan of the film strip, its pixel size checked on the film's own perforations, shows NASA's copy to be 55.14 mm of film wide, and 250 mm over that is a field of view of 12.59 degrees. The fit, given neither number, has 12.50 degrees: 0.7 % under. The photograph cannot do much better: the Earth's edge is blurred over 1.8 % of its radius, and read elsewhere on that blur the fit moves from 12.46 to 12.62 |
+| The two builds | Measured the way the photograph was, both put the Earth's centre, its radius and the horizon within 0.0006 of the frame's width of where the description says (under a pixel at 1500 px), the horizon's tilt within 0.05 degrees and the Sun's direction within 0.2 |
 | The two cameras | Blender's own camera and this package's put 70 points within 0.01 px of each other on a 1500 px frame |
 
 The measuring is tested too, on pictures drawn for the purpose whose answers are known
@@ -235,10 +237,22 @@ found two mistakes in it before its numbers were used: the horizon was read up t
 which moved the answer by 0.1 %, and rays that met the Earth's terminator before its edge
 shrank the Earth by 1 %.
 
+Two things the description takes from outside were then checked at their sources, and both
+moved. The time: NASA's caption says "around 10:40 a.m. Houston time"; NASA's reconstruction
+of the flight has the shutter at 16:39:39.8 UT, twenty seconds before that. The Moon's distance:
+the four-term series first used here had the Moon 648 km too near, 0.17 %, so the Earth was
+drawn 0.17 % too large and the fitted field of view came out 0.17 % too wide. The series now
+used is within 6 km. Corrected, the fit moved from 12.52 to 12.50 degrees: away from the
+record, not toward it. The check had a trap of its own. An ephemeris table's "range" to the Moon
+is the path the light took, and the Earth moves 30 km a second while the light is on its way:
+at this moment that path was 35 km longer than the distance between the two centres. The test
+takes the distance from a vector with no corrections
+([sources](examples/earthrise/reference/README.md)).
+
 The SVG holds no image, filter, mask or clipping path. The Earth's falling light is a stack of
 20 black shapes, each the part of the face where the Sun stands lower than some height; each
 cloud, crater and patch of ground is an instance of one symbol, laid on its surface by the
-camera: 2,510 clouds, 444 craters, 178 patches.
+camera: 2,507 clouds, 443 craters, 179 patches.
 
 Building it found three things, each in a different way:
 
@@ -306,7 +320,7 @@ The Illustrator and browser reports are of an earlier set of scenes, not of the 
 python -m unittest discover -s tests
 ```
 
-94 tests, standard library only; the 14 that need a renderer, Pillow, numpy, Blender or
+99 tests, standard library only; the 15 that need a renderer, Pillow, numpy, Blender or
 a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
 missing renderer, Pillow or numpy is a failure instead. Among them:
 

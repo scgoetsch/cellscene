@@ -31,12 +31,45 @@ NASA's caption for it, in full, as given by the library's metadata:
 > the left end of the terminator. North and South America are under the clouds.
 
 Houston kept Central Standard Time, six hours behind Greenwich, so 10:40 a.m. there was 16:40
-GMT, not 15:40. NASA's Scientific Visualization Studio, which rebuilt the view from the
-flight's tracking (<https://svs.gsfc.nasa.gov/3936>), centres it on 16:39:06 UT; `scene.py`
-uses 16:40.
+GMT, not 15:40. `scene.py` uses 16:39:39.8 UT; see "The time" below.
 
 `measured.json` is what `measure.py` reads off the photograph: the six numbers the camera in
 `scene.py` is fitted to, and the Earth's phase, which it is not.
+
+## The time
+
+`scene.py` has the photograph at 16:39:39.8 UT on 24 December 1968. Read on 2026-12-03:
+
+| | |
+|---|---|
+| The photograph on the mission's clock | NASA Scientific Visualization Studio, *Earthrise: The 45th Anniversary* (2013), <https://svs.gsfc.nasa.gov/4129>, which rebuilt these minutes from the flight's photographs and a model of the terrain: "The first frame corresponds to 10:37:19 a.m. Central Standard (Houston) Time, 16:37:19.0 Universal Time, and 75:46:19.0 Mission Elapsed Time", and the three photographs "correspond to frames 1092, 2814, and 3545 of the 1920 × 1080 frames, and to frames 2502, 4224, and 4955 of the 3840 × 2160 frames. The original photographs are AS08-13-2329, AS08-14-2383, and AS08-14-2384". The frames are thirty to the second and numbered from 1 (its file listing), and the smaller set starts "47 seconds (1410 frames) later". Frame 4224 is 140.8 seconds after the first: 75:48:39.8 on the clock |
+| Where the clock started | *Apollo 8 Mission Report*, MSC-PA-R-69-1 (February 1969), <https://ntrs.nasa.gov/citations/19700033031>, page 2-1: "All times in this report are based on range zero, the integral second before lift-off. Range zero for this mission was 12:51:00 G.m.t." The launch vehicle's own report (MPR-SAT-FE-69-1, <https://ntrs.nasa.gov/citations/19690015314>, section 2.1) has the same: range zero "is 7:51:00 Eastern Standard Time (EST) (12:51:00 Universal Time [UT])" |
+| The same, elsewhere | The Apollo Flight Journal, <https://apollojournals.org/afj/ap08fj/16day4_orbit4.html>: "The first of two colour images of the Earthrise is taken at 075:48:39" |
+
+12:51:00 on the 21st and 75:48:39.8 make 16:39:39.8 on the 24th, the Universal Time NASA's page
+gives its own frames. That time is a reconstruction made in 2013 from the photographs and the
+spacecraft's roll. No clock was read when the shutter opened.
+
+NASA's earlier page, <https://svs.gsfc.nasa.gov/3936> (2012), is where `report.py` has the
+spacecraft's position from: "110 km (68 miles, 60 nautical miles) above the surface of the Moon
+at 11.2°S 113.8°E when the Earthrise photograph was taken". It shows "a two-minute interval
+centered on 16:39:06 UT" and does not say what time it took the photograph to be.
+
+## The sky
+
+`sky.py` works out where the Sun, the Earth and the Moon were from the time alone.
+
+| | |
+|---|---|
+| The Moon | The principal periodic terms of the ELP-2000/82 lunar theory (M. Chapront-Touzé and J. Chapront) as tabulated by J. Meeus, *Astronomical Algorithms*, 2nd edition, chapter 47, with the worked example given there: 1992 April 12 at 0h, longitude 133.162655, latitude -3.229126, distance 368409.7 km. The 120 rows in `sky.py` were compared, row for row, with a second copy of the table (PyMeeus, `Moon.py`) |
+| Uniform time less UT | NASA's polynomial expressions, <https://eclipse.gsfc.nasa.gov/SEcat5/deltatpoly.html> (F. Espenak and J. Meeus) |
+| What it is checked against | JPL Horizons, <https://ssd.jpl.nasa.gov/horizons/>, ephemeris DE441, on 2026-12-03; `tests/test_earthrise.py` has the values and the settings they were asked for with |
+
+At the photograph's time the two centres were 378,136.3 km apart by JPL and 378,130.8 by
+`sky.py`. An observer table from Horizons gives a "range" of 378,171.4 km for the same moment:
+that is the path the light took, with the Earth moving 30 km a second while the light was on
+its way. The first version of `sky.py`, four terms from the Astronomical Almanac's low-precision
+formula, had 377,488 km.
 
 ## The lens and the film
 

@@ -39,10 +39,13 @@ ROWS = (  # label, how to read it from a measurement, tolerance for a build agai
     ("horizon's tilt, degrees", lambda m: m["horizon_tilt_deg"], 0.15),
     ("Sun's direction on the disc, degrees", lambda m: m["sun_direction_deg"], 1.5),
 )
-# NASA Scientific Visualization Studio, "Earthrise" (svs.gsfc.nasa.gov/3936), from the state
+# NASA Scientific Visualization Studio, "Earthrise" (svs.gsfc.nasa.gov/3936, 2012), from the state
 # vector in the Apollo 8 Mission Report: "The spacecraft was 110 km (68 miles, 60 nautical
 # miles) above the surface of the Moon at 11.2 S 113.8 E when the Earthrise photograph was taken."
+# The page does not say what time it took that to be; the Studio's timing of the photograph to a
+# tenth of a second (svs.gsfc.nasa.gov/4129, which scene.py uses) came the year after.
 PUBLISHED = dict(longitude=113.8, latitude=-11.2, altitude=110.0)
+MOON_GM = 4902.8             # km^3 / s^2: the Moon's mass times the constant of gravitation
 
 
 def measure_svg(say):
@@ -198,6 +201,9 @@ def main(argv=None) -> int:
     say(f"                               NASA, from the tracking     {PUBLISHED['longitude']:.1f} E  "
         f"{-PUBLISHED['latitude']:.1f} S   ({apart ** 0.5:.2f} degrees apart,")
     say(f"                               {apart ** 0.5 * 3.14159 / 180 * sky.MOON_RADIUS:.0f} km on the ground)")
+    orbit = 2 * 3.14159265 * ((sky.MOON_RADIUS + scene.ALTITUDE) ** 3 / MOON_GM) ** 0.5       # seconds
+    say(f"   NASA's page gives that position for \"when the Earthrise photograph was taken\" and not the time")
+    say(f"   it took that to be. At this height the spacecraft crossed a degree every {orbit / 360:.0f} seconds.")
     wander = spread(say)
     if wander:
         say(f"   Reading the photograph's sunlit edge at other brightness levels (12 to 90 of 255) moves")

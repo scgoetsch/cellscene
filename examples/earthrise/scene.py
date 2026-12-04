@@ -35,20 +35,23 @@ from cellscene.view3d import (Camera, circle_about, cross, dot, in_view, length,
                               rotate, sphere_edge, sphere_outline, unit3, vadd, vmul, vsub)
 
 # ---- DOCUMENTED ---------------------------------------------------------------------------------
-# NASA's caption: "around 10:40 a.m. Houston time on the morning of Dec. 24". Houston kept
-# Central Standard Time, six hours behind Greenwich, which makes it 16:40 UT. (The caption goes
-# on to call that 15:40 GMT; the two do not agree, and the Houston reading is the one used. An
-# hour changes the Earth's phase by half a degree and turns the Earth by 15.)
-WHEN = (1968, 12, 24, 16 + 40 / 60)
+# When: 16:39:39.8 UT. NASA's Scientific Visualization Studio rebuilt these minutes from the
+# flight's own photographs (svs.gsfc.nasa.gov/4129) and has this photograph at frame 4224 of a
+# set whose first frame "corresponds to ... 16:37:19.0 Universal Time, and 75:46:19.0 Mission
+# Elapsed Time", thirty frames to the second: 140.8 seconds later. The mission's clock ran from
+# 12:51:00 G.m.t. on 21 December (Apollo 8 Mission Report, section 2), which gives the same.
+# NASA's caption says only "around 10:40 a.m. Houston time", 16:40 UT, and then calls that
+# 15:40 GMT. (reference/README.md has the sources.)
+WHEN = (1968, 12, 24, 16 + 39 / 60 + 39.8 / 3600)
 ALTITUDE = 110.0            # km above the mean lunar sphere: the 60-nautical-mile circular orbit
 
 # ---- FITTED (fit.py prints these from reference/measured.json) ----------------------------------
-LONGITUDE = 113.904          # degrees east on the Moon, of the point under the spacecraft
-LATITUDE = -11.109           # degrees north
-AZIMUTH = 268.8540            # the camera's axis: degrees east of lunar north ...
-ELEVATION = -16.2643         # ... and above the spacecraft's own horizontal
-ROLL = -6.0009               # the camera turned clockwise about its axis, as the photographer sees it
-FOCAL = 4.55913             # focal length / frame width
+LONGITUDE = 113.961          # degrees east on the Moon, of the point under the spacecraft
+LATITUDE = -11.124           # degrees north
+AZIMUTH = 268.7323            # the camera's axis: degrees east of lunar north ...
+ELEVATION = -16.2703         # ... and above the spacecraft's own horizontal
+ROLL = -6.0011               # the camera turned clockwise about its axis, as the photographer sees it
+FOCAL = 4.56688             # focal length / frame width
 
 FRAME = 1500.0              # page pixels across the square frame
 
@@ -283,7 +286,7 @@ CRATER_SIZES = (2.0, 30.0)          # km across
 MOTTLES = 150
 # Lowers the whole ground so that its skyline, on average across the frame, sits where the
 # smooth Moon's edge does: the camera was fitted to the smooth edge (fit.py --datum).
-DATUM = -0.20
+DATUM = -0.19
 
 EAST, NORTH, UP = local_frame(HEAVENS, LONGITUDE, LATITUDE)
 HORIZON_ARC = math.degrees(math.acos(sky.MOON_RADIUS / (sky.MOON_RADIUS + ALTITUDE)))

@@ -33,21 +33,38 @@ HERE = ROOT / "examples" / "earthrise"
 AU = 149597870.7
 
 # JPL Horizons (ssd.jpl.nasa.gov/api/horizons.api), observer tables, retrieved 2026-12-03.
-# The Moon (301) and the Sun (10) from the Earth's centre (500@399): ecliptic longitude and
-# latitude of date (quantity 31), distance in au (20), the point on the Moon under the Earth
-# and under the Sun (14, 15). The Earth (399) from the Moon's centre (500@301): the point on
-# the Earth under the Moon (14).
+# JPL Horizons (ssd.jpl.nasa.gov, ephemeris DE441), read on 2026-12-03. The Moon (301) and the
+# Sun (10) from the Earth's centre (500@399): ecliptic longitude and latitude of date (quantity
+# 31), the point on the Moon under the Earth and under the Sun (14, 15), and the seconds by
+# which Horizons has uniform time ahead of UT (30). The Earth (399) from the Moon's centre
+# (500@301): the point on the Earth under the Moon (14), its latitude measured from the
+# flattened Earth's surface.
+#
+# The Moon's distance is the GEOMETRIC one, in km: the length of the vector from a vector table
+# with no corrections. An observer table's range (quantity 20) is the path the light took, and
+# the Earth moves 30 km a second while the light is on its way: at the third date here that
+# range is 0.00252791939817 au, 378,171.4 km, where the two centres were 378,136.3 km apart.
 HORIZONS = (
-    # UT                        Moon lon, lat, au;                  Sun lon;     Earth on the Moon;      Sun on the Moon;        Moon on the Earth
-    ((1968, 12, 24, 16 + 40 / 60), (340.0700593, -2.1299363, 0.00252792930262), 272.9581165,
-     (7.826792, 2.749043), (120.516836, -1.526966), (359.151999, -9.831769)),
-    ((1987, 3, 3, 6.0), (23.3527571, 1.0541716, 0.00256181644198), 342.1223189,
-     (6.043205, -1.356209), (144.751848, -0.775942), (130.731586, 10.117672)),
-    ((2000, 1, 21, 4 + 44 / 60), (120.4730885, -0.2976082, 0.00241157366024), 300.4387112,
-     (2.598537, 0.369733), (2.561944, 0.073757), (291.743248, 19.878980)),
-    ((2024, 4, 8, 18.3), (19.3706568, 0.3465723, 0.00240514141087), 19.3984758,
-     (1.973697, -0.460122), (182.005304, 0.113398), (265.749304, 7.952451)),
+    # UT; the Moon's longitude, latitude, km; the Sun's longitude;
+    #     the Earth on the Moon; the Sun on the Moon; the Moon on the Earth; uniform time - UT
+    ((1910, 5, 19, 6.0), (183.1083902, 4.3475078, 403211.61), 57.3752446,
+     (4.308376, -5.629010), (58.377238, -0.034432), (218.559942, 2.770095), 11.647171),
+    ((1945, 7, 16, 11.5), (194.6472968, 5.2393487, 403542.55), 113.5481059,
+     (1.504007, -6.808185), (100.230204, 0.401740), (89.075434, -0.946131), 27.306444),
+    ((1968, 12, 24, 16 + 39 / 60 + 39.8 / 3600), (340.0669079, -2.1301872, 378136.32), 272.9578787,
+     (7.826721, 2.749371), (120.519676, -1.526963), (359.233376, -9.833205), 39.218817),
+    ((1969, 7, 20, 20.3), (187.8825905, -1.3639115, 389467.23), 117.9113931,
+     (352.840191, 1.699102), (102.778558, 1.298873), (303.770505, -4.409850), 39.758125),
+    ((1987, 3, 3, 6.0), (23.3527571, 1.0541716, 383216.65), 342.1223189,
+     (6.043205, -1.356209), (144.751848, -0.775942), (130.731586, 10.117672), 55.185410),
+    ((1992, 4, 12, 0.0), (133.1763292, -3.2298542, 368404.86), 22.3404340,
+     (358.767779, 4.175197), (67.885314, 1.453634), (294.259599, 13.853388), 58.185635),
+    ((2000, 1, 21, 4 + 44 / 60), (120.4730918, -0.2976079, 360766.49), 300.4387114,
+     (2.598537, 0.369733), (2.561941, 0.073757), (291.743172, 19.878979), 64.184465),
+    ((2024, 4, 8, 18.3), (19.3706568, 0.3465723, 359803.60), 19.3984758,
+     (1.973697, -0.460122), (182.005304, 0.113398), (265.749304, 7.952451), 69.185639),
 )
+FLATTENED = (6356.752 / 6378.137) ** 2      # the Earth Horizons measures that latitude on
 
 
 def apart(a, b):
@@ -64,17 +81,49 @@ def quiet(run, *args):
 
 class TheSky(unittest.TestCase):
     def test_the_sun_the_moon_and_how_each_is_turned_against_the_jpl_ephemeris(self):
-        for when, moon, sun_lon, earth_on_moon, sun_on_moon, moon_on_earth in HORIZONS:
+        for when, moon, sun_lon, earth_on_moon, sun_on_moon, moon_on_earth, _ in HORIZONS:
             with self.subTest(when=when):
-                s = sky.Sky(sky.julian_day(*when))
-                self.assertLess(apart(s.moon_lon, moon[0]), 0.3)
-                self.assertLess(abs(s.moon_lat - moon[1]), 0.2)
-                self.assertLess(abs(s.moon_distance - moon[2] * AU), 1000.0)      # km
-                self.assertLess(apart(s.sun_lon, sun_lon), 0.02)
-                for mine, theirs in ((s.earth_on_moon, earth_on_moon), (s.sun_on_moon, sun_on_moon),
-                                     (s.moon_on_earth, moon_on_earth)):
-                    self.assertLess(apart(mine[0], theirs[0]), 0.3)
-                    self.assertLess(abs(mine[1] - theirs[1]), 0.3)
+                jd = sky.julian_day(*when)
+                s, true_equinox = sky.Sky(jd), sky.nutation(jd)     # Horizons counts from the true one
+                self.assertLess(apart(s.moon_lon + true_equinox, moon[0]), 0.003)
+                self.assertLess(abs(s.moon_lat - moon[1]), 0.002)
+                self.assertLess(abs(s.moon_distance - moon[2]), 10.0)             # km
+                self.assertLess(apart(s.sun_lon + true_equinox, sun_lon), 0.01)
+                # the Moon's own wobble (its physical libration) is not in sky.py: 0.04 degree
+                for mine, theirs in ((s.earth_on_moon, earth_on_moon), (s.sun_on_moon, sun_on_moon)):
+                    self.assertLess(apart(mine[0], theirs[0]), 0.05)
+                    self.assertLess(abs(mine[1] - theirs[1]), 0.05)
+                from_the_centre = math.degrees(math.atan(FLATTENED * math.tan(math.radians(moon_on_earth[1]))))
+                self.assertLess(apart(s.moon_on_earth[0], moon_on_earth[0]), 0.02)
+                self.assertLess(abs(s.moon_on_earth[1] - from_the_centre), 0.02)
+
+    def test_the_moon_is_where_the_photograph_needs_it_to_a_few_kilometres(self):
+        """The Earth's size in the frame is the Moon's distance: 0.1 % of it is 380 km."""
+        when, moon = HORIZONS[2][0], HORIZONS[2][1]
+        self.assertEqual(when, scene.WHEN)
+        self.assertLess(abs(scene.HEAVENS.moon_distance - moon[2]), 6.0)
+        self.assertLess(abs(scene.HEAVENS.moon_distance / moon[2] - 1), 0.00002)
+
+    def test_the_lunar_series_gives_its_sources_worked_example(self):
+        """Meeus, Astronomical Algorithms, example 47.a: 1992 April 12 at 0h of uniform time."""
+        jde = 2448724.5
+        lon, lat, dist = sky.moon_sums(jde)
+        mean = sky.moon_elements((jde - 2451545.0) / 36525.0)[0]
+        self.assertAlmostEqual((mean + lon / 1e6) % 360.0, 133.162655, places=6)
+        self.assertAlmostEqual(lat / 1e6, -3.229126, places=6)
+        self.assertAlmostEqual(385000.56 + dist / 1000.0, 368409.7, places=1)
+        self.assertEqual((len(sky.MOON_LONGITUDE_DISTANCE), len(sky.MOON_LATITUDE)), (60, 60))
+        for table in (sky.MOON_LONGITUDE_DISTANCE, sky.MOON_LATITUDE):
+            self.assertEqual(len({row[:4] for row in table}), 60)          # no term twice
+
+    def test_uniform_time_runs_ahead_of_ut_by_what_jpl_has(self):
+        for when, *_, ahead in HORIZONS:
+            with self.subTest(when=when):
+                # measured to 2005; after that NASA's polynomial is a forecast made in 2007
+                self.assertAlmostEqual(sky.delta_t(sky.julian_day(*when)), ahead, delta=1.0 if when[0] < 2005 else 5.0)
+        for year in (1920, 1941, 1961, 1986, 2005, 2050, 2150):           # no jump where two pieces meet
+            join = 2451544.5 + (year - 2000) * 365.2425
+            self.assertLess(abs(sky.delta_t(join + 1e-6) - sky.delta_t(join - 1e-6)), 1.0, year)
 
     def test_the_axes_of_each_body_are_square_and_right_handed(self):
         s = scene.HEAVENS
@@ -86,7 +135,20 @@ class TheSky(unittest.TestCase):
 
     def test_the_julian_day(self):
         self.assertEqual(sky.julian_day(2000, 1, 1, 12.0), 2451545.0)
-        self.assertAlmostEqual(sky.julian_day(*scene.WHEN), 2440215.194444, places=6)
+        self.assertAlmostEqual(sky.julian_day(*scene.WHEN), 2440215.194211, places=6)     # 16:39:39.8 UT
+        self.assertAlmostEqual(sky.julian_day(1968, 12, 24, 16.0) + (39 * 60 + 39.8) / 86400, sky.julian_day(*scene.WHEN), places=9)
+
+    def test_the_photographs_time_is_the_missions_clock_and_nasas_frame(self):
+        """NASA's reconstruction (svs.gsfc.nasa.gov/4129): frame 4224 of a set whose first frame,
+        number 1, is 75:46:19.0 on the mission's clock, at 30 frames a second. The clock started
+        at 12:51:00 G.m.t. on 21 December (Apollo 8 Mission Report)."""
+        clock = 75 * 3600 + 46 * 60 + 19.0 + (4224 - 1) / 30.0            # seconds from range zero
+        launch = sky.julian_day(1968, 12, 21, 12 + 51 / 60)
+        self.assertAlmostEqual(launch + clock / 86400.0, sky.julian_day(*scene.WHEN), delta=0.05 / 86400)
+        # ... and the same frame in the set that starts 47 seconds later
+        self.assertEqual(4224 - 2814, 47 * 30)
+        # the flight journal has it "taken at 075:48:39"
+        self.assertEqual(int(clock), 75 * 3600 + 48 * 60 + 39)
 
 
 class TheFit(unittest.TestCase):
@@ -133,7 +195,7 @@ class TheDescription(unittest.TestCase):
     def test_the_phase_comes_from_the_date_not_the_photograph(self):
         photo = json.loads((HERE / "reference" / "measured.json").read_text())
         model = scene.expected(scene.camera(), scene.HEAVENS)
-        self.assertAlmostEqual(scene.phase_angle(scene.camera(), scene.HEAVENS), 66.8, places=1)
+        self.assertAlmostEqual(scene.phase_angle(scene.camera(), scene.HEAVENS), 66.9, places=1)
         # a picture always reads a little less sunlit than the geometry; see report.py
         self.assertGreater(model["lit_fraction"], photo["lit_fraction"])
         self.assertLess(model["lit_fraction"] - photo["lit_fraction"], 0.04)
@@ -243,6 +305,20 @@ class ThePictures(unittest.TestCase):
         code, said = quiet(report.main, [])
         self.assertEqual(code, 0, said)
         self.assertIn("both builds match the description in all six measurements", said)
+
+    def test_the_builds_are_as_close_as_the_readme_says(self):
+        renderers_or_skip(self)
+        import measure
+        model = scene.expected(scene.camera(), scene.HEAVENS)
+        svg, _ = report.measure_svg(lambda *a: None)
+        blender = measure.measure(HERE / "earthrise_blender.png")
+        readme = " ".join((HERE.parent.parent / "README.md").read_text(encoding="utf-8").split())
+        for (label, read, _), within, said in zip(report.ROWS, (0.0006, 0.0006, 0.0006, 0.0006, 0.05, 0.2), (
+                "within 0.0006 of the frame's width",) * 4 + ("the horizon's tilt within 0.05 degrees",
+                                                             "the Sun's direction within 0.2")):
+            self.assertIn(said, readme)
+            for picture in (svg, blender):
+                self.assertLess(abs(read(picture) - read(model)), within, label)
 
     def test_a_build_that_is_off_is_reported(self):
         renderers_or_skip(self)
