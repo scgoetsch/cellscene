@@ -1,0 +1,54 @@
+{
+  "cross_builder_limits": {
+    "horizon_centre_px": 1.0,
+    "max_mid_band_width_px": 2.0,
+    "max_tip_px": 4.0,
+    "max_upright_px": 1.5,
+    "rms_edge_px": 1.6
+  },
+  "differences": {
+    "photo_vs_blender": {
+      "horizon_centre_px": 0.050809845812682664,
+      "max_mid_band_width_px": 0.16959164012666714,
+      "max_tip_px": 13.179200901774907,
+      "max_upright_px": 1.3554254982600655,
+      "rms_edge_px": 1.2494556307827678,
+      "upright_positions": 12
+    },
+    "photo_vs_svg": {
+      "horizon_centre_px": 0.04766027155211905,
+      "max_mid_band_width_px": 0.10517679502209093,
+      "max_tip_px": 13.115071847037141,
+      "max_upright_px": 1.0312256221503557,
+      "rms_edge_px": 1.303284451373799,
+      "upright_positions": 12
+    },
+    "svg_vs_blender": {
+      "horizon_centre_px": 0.0031495742605636146,
+      "max_mid_band_width_px": 0.17277739954499588,
+      "max_tip_px": 3.102253603187999,
+      "max_upright_px": 0.43691059050235403,
+      "rms_edge_px": 0.37134198354123954,
+      "upright_positions": 12
+    }
+  },
+  "frame": [
+    2500,
+    1802
+  ],
+  "note": "Tip and band widths were not physically reconstructed; see the fit hold-out.",
+  "passed": true,
+  "photo_limits": {
+    "horizon_centre_px": 1.0,
+    "max_mid_band_width_px": 2.0,
+    "max_tip_px": 18.0,
+    "max_upright_px": 3.0,
+    "rms_edge_px": 3.0
+  },
+  "scene": "flyer",
+  "sha256": {
+    "blender_png": "c280ad96a1c7a4c10d038fa627cc5b7f8ae3f60b8738036d8ecf2f520c6fffbe",
+    "generated_svg": "ef3721febdb556d6e92a355f016f2934eb0ff1a6743c4c7ce8fb309dfb34a2f5",
+    "photo_measured": "559040525e80fad3a6305708545973dbe167109bbb965e385645dc68d874f2b1"
+  }
+}
