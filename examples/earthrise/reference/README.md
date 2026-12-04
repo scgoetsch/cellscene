@@ -107,12 +107,18 @@ calibration data were available"); in the U.S. Geological Survey's reports on ca
 cameras (Borgeson and Batson, 1969, is method only) and its Professional Paper 1046-D (cites
 the SP-201 chapter); in the support data of the archive that holds the scans, which has the
 Apollo 15 report above and nothing of the kind for Apollo 8. Two papers by the chapter's first
-author are listed on the report server without a scan and were not read: P. E. Norman,
-"Out-of-this-world photogrammetry", *Photogrammetric Engineering*, July 1969
-(<https://ntrs.nasa.gov/citations/19690058942>), and "Apollo 8 photogrammetry", a paper to the
-American Society of Photogrammetry's fall convention at Portland, Oregon, in September 1969
-(<https://ntrs.nasa.gov/citations/19700038502>). The society's archive of the journal asked for
-a login on 2026-12-04. Whether either gives the number is not known.
+author are listed on the report server without a scan. One has since been read: P. E. Norman,
+"Out-of-this-World Photogrammetry", *Photogrammetric Engineering*, July 1969, pages 693 to 701
+(<https://ntrs.nasa.gov/citations/19690058942>; the society's scan, `1969_jul_693-701.pdf`,
+sha256 `f3d6466c09726597170af82c6ee278bdfc45fd96b8954fefa79b98ddec6d6381`, read whole on
+2026-12-04). It does not have the number. It is about the Lunar Orbiter photographs and says
+nothing of Apollo 8's cameras; the flights round the Moon are still ahead in it: "Several
+manned missions involving no lunar landing are scheduled to go into lunar orbit prior to the
+actual lunar-landing missions." The other was not read: "Apollo 8 photogrammetry", a paper to
+the American Society of Photogrammetry's fall convention at Portland, Oregon, in September 1969
+(<https://ntrs.nasa.gov/citations/19700038502>), which the report server describes as "Lunar
+surface far side stereoscopic photography by Apollo 8 mission considered for lunar control".
+Whether it gives the number is not known.
 
 Not established: where the lens was focused for this frame. A calibration on the stars is made
 at infinity,
