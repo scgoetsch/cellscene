@@ -29,10 +29,12 @@ jobs:
       - name: Tests, standard library only
         run: python -m unittest discover -s tests -v
       - name: The examples pass their checks from the command line
-        run: >-
-          python -m cellscene check examples/first_scene.py examples/protrusion.py examples/vesicles.py
-          examples/swatches.py examples/earthrise/earthrise.py examples/snowflake/snowflake.py
-          examples/saturn/saturn.py examples/tetons/tetons.py examples/flyer/flyer.py examples/horse/horse.py
+        # Some standalone examples import siblings named scene.py; give each its own interpreter.
+        run: |
+          for scene in first_scene protrusion vesicles swatches earthrise/earthrise snowflake/snowflake \
+                       saturn/saturn tetons/tetons flyer/flyer horse/horse; do
+            python -m cellscene check "examples/$scene.py" || exit $?
+          done
 
   installed:
     # The font has to travel with the package: build an example from an installed copy,
