@@ -13,11 +13,27 @@ import subprocess
 from pathlib import Path
 
 from cellscene import COLOURS, Stage, Style, View
-from cellscene.view3d import dot, vsub
+from cellscene.view3d import vsub
 
 
 def rectangle(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def clip(points, box):
+    """Clip a simple polygon against a rectangular window."""
+    poly = list(points)
+    for axis, limit, sign in ((0, box[0], 1), (0, box[2], -1), (1, box[1], 1), (1, box[3], -1)):
+        res = []
+        for a, b in zip(poly[-1:] + poly[:-1], poly):
+            va, vb = sign * (a[axis] - limit), sign * (b[axis] - limit)
+            if (va < 0) != (vb < 0):
+                t = va / (va - vb)
+                res.append(tuple(a[i] + t * (b[i] - a[i]) for i in (0, 1)))
+            if vb >= 0:
+                res.append(b)
+        poly = res
+    return poly
 
 
 def rgb(c):
@@ -200,12 +216,13 @@ def blender_args(description):
     return parser.parse_args()
 
 
-def render_svg(svg, png):
+def render_svg(svg, png, size):
+    w, h = map(int, size)
     if shutil.which("rsvg-convert"):
-        subprocess.run(["rsvg-convert", "-o", str(png), str(svg)], check=True)
+        subprocess.run(["rsvg-convert", "-w", str(w), "-h", str(h), "-o", str(png), str(svg)], check=True)
     else:
         import cairosvg
-        cairosvg.svg2png(url=str(svg), write_to=str(png))
+        cairosvg.svg2png(url=str(svg), write_to=str(png), output_width=w, output_height=h)
 
 
 def comparison(photo, svg_png, blend_png, output, width=600):
