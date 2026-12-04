@@ -46,14 +46,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE)]
-
 if __package__:
     from . import capsule, figure, measure
 else:
-    import capsule
-    import figure
-    import measure
+    sys.path.insert(0, str(HERE.parents[1]))
+    from examples.horse import capsule, figure, measure
 
 FITTED = HERE / "fitted.json"
 GAIN = 0.7                 # darkness at which a pixel counts as wholly figure

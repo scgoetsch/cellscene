@@ -23,12 +23,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [p for p in (str(HERE), str(HERE.parent.parent)) if p not in sys.path]
-
 if __package__:
     from . import scene
 else:
-    import scene
+    sys.path.insert(0, str(HERE.parents[1]))
+    from examples.flyer import scene
 
 # How far each kind of reading is trusted, in widths of the frame. An end depends on how a
 # wing's tip is rounded, which is invented; an edge and an upright are read to a pixel or less.

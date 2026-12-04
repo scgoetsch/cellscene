@@ -3,7 +3,7 @@
 NASA Photojournal, [The Greatest Saturn Portrait ...Yet](https://science.nasa.gov/photojournal/the-greatest-saturn-portrait-yet/), PIA06193, credit **NASA/JPL/Space Science Institute**. The caption dates the mosaic to 6 October 2004 and gives an approximate range of 6.3 million km and phase angle of 72°. It is a mosaic of 126 narrow-angle camera images taken over about two hours, not an instantaneous exposure.
 
 - [Source JPEG](https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia06/pia06193/PIA06193.jpg): 8888 × 4544, 5,662,681 bytes, SHA-256 `0938b9e0c44a1e81efdca6560b1d75200e9e60caa6a02060bac0466357b9bae6`.
-- Photo actually measured: quarter size (2222 × 1136), Pillow 11.3.0 LANCZOS, JPEG quality 92, SHA-256 `5797d32f3d7c4d0346a846c488ce15cec6666e09b3a1009319b22b0d3df7bfa3`. `examples.photo_report` accepts either exact input and verifies the hash after any reduction.
+- Photo actually measured: quarter size (2222 × 1136), Pillow 11.3.0 LANCZOS, libjpeg-turbo 3.1.0, JPEG quality 92, SHA-256 `5797d32f3d7c4d0346a846c488ce15cec6666e09b3a1009319b22b0d3df7bfa3`. `examples.photo_report` accepts either exact input and verifies the hash after any reduction. To reproduce the JPEG byte for byte, use the Pillow and JPEG codec versions above.
 - `measured.json` is the output of the edge/shadow measurement; `tones.json` is sampled colour parameters, not a texture or raster crop.
 
 ## Use and attribution

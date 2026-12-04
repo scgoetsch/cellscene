@@ -17,12 +17,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [p for p in (str(HERE), str(HERE.parent.parent)) if p not in sys.path]
-
 if __package__:
     from . import ground
 else:
-    import ground
+    sys.path.insert(0, str(HERE.parents[1]))
+    from examples.tetons import ground
 from cellscene.view3d import Camera  # noqa: E402
 
 # ---- the frame ------------------------------------------------------------------------------

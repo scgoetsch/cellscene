@@ -379,7 +379,7 @@ examples here. There is no report of the Earthrise file in Illustrator.
 python -m unittest discover -s tests
 ```
 
-156 tests discovered in a standard-library environment; the 35 that need a renderer, Pillow, numpy, Blender or
+157 tests discovered in a standard-library environment; the 35 that need a renderer, Pillow, numpy, Blender or
 a scan that is not kept here skip without them, and with `CELLSCENE_REQUIRE_RENDERERS=1` a
 missing renderer, Pillow or numpy is a failure instead. Among them:
 

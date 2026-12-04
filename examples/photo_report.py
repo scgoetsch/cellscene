@@ -88,7 +88,11 @@ def flyer_difference(a, b):
             col = le + (ri-le)*j/20
             edges.append((at(x['edge'],col)-at(y['edge'],col))*w)
         bands.append(abs(x['thickness'][1] - y['thickness'][1])*w)
-    struts = [abs(u-v)*w for r,s in zip(a['struts'], b['struts']) if r and s for u,v in zip(r,s)]
+    for reading in (a, b):
+        pairs = reading['struts']
+        if len(pairs) != 6 or any(pair is None or len(pair) != 2 for pair in pairs):
+            raise ValueError('expected six complete upright pairs in each Flyer reading')
+    struts = [abs(u-v)*w for r,s in zip(a['struts'], b['struts']) for u,v in zip(r,s)]
     return dict(max_tip_px=max(tips), rms_edge_px=stats.fmean(x*x for x in edges)**.5,
                 max_mid_band_width_px=max(bands), upright_positions=len(struts),
                 max_upright_px=max(struts), horizon_centre_px=abs(a['horizon']['at_middle']-b['horizon']['at_middle'])*w)

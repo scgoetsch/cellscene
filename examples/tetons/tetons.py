@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1])]
+if not __package__:
+    sys.path.insert(0, str(HERE.parents[1]))
 from examples.tetons import scene
 from examples.photo_tools import clip, stage as page_stage
 

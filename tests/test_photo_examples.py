@@ -3,6 +3,8 @@ from pathlib import Path
 import hashlib
 import math
 import os
+import subprocess
+import sys
 import unittest
 
 from support import ROOT, failed
@@ -20,6 +22,32 @@ class TheSVGs(unittest.TestCase):
                 self.assertEqual(failed(writer.stage), [])
                 reference = Path(writer.__file__).with_suffix('.svg')
                 self.assertEqual(writer.stage().svg(), reference.read_text(encoding='utf-8'))
+
+    def test_photo_imports_leave_earthrise_reader_resolvable(self):
+        code = '''
+from importlib import import_module
+from pathlib import Path
+import sys
+root = Path.cwd()
+earthrise = root / 'examples' / 'earthrise'
+names = ('saturn.saturn', 'tetons.tetons', 'tetons.blender_build', 'tetons.fit',
+         'flyer.flyer', 'flyer.fit', 'horse.horse', 'horse.fit')
+def load_photos():
+    for name in names:
+        import_module('examples.' + name)
+if sys.argv[1] == 'photos-first':
+    load_photos()
+sys.path.insert(0, str(earthrise))
+import report  # its measurement reader is imported lazily
+if sys.argv[1] == 'earthrise-first':
+    load_photos()
+import measure
+assert Path(measure.__file__).parent == earthrise, measure.__file__
+assert callable(measure.measure)
+'''
+        for order in ('earthrise-first', 'photos-first'):
+            with self.subTest(order=order):
+                subprocess.run([sys.executable, '-B', '-c', code, order], cwd=ROOT, check=True)
 
     def test_reference_hashes_are_the_files_measured(self):
         for name, (file, sha) in photo_report.REFERENCES.items():
@@ -67,6 +95,9 @@ class KnownAnswers(unittest.TestCase):
         self.assertAlmostEqual(d['rms_edge_px'], 6.)
         self.assertAlmostEqual(d['max_tip_px'],100.)
         self.assertEqual(d['upright_positions'],12)
+        b['struts'][1] = (.20,)
+        with self.assertRaisesRegex(ValueError, 'six complete upright pairs'):
+            photo_report.flyer_difference(a,b)
 
     def test_overlap_of_known_masks_is_not_union_or_accuracy(self):
         try:
