@@ -1,0 +1,85 @@
+{
+ "units": "metres above the North American Vertical Datum of 1988; degrees, NAD 83",
+ "packing": "see terrain_build.pack",
+ "sources": {
+  "1": {
+   "title": "USGS 1 Arc Second n44w111 20250122",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n44w111/USGS_1_n44w111.tif",
+   "sha256": "ec3e6b490cdd5035af94952a0d6b4415c42b15da6a85ebeae75edaeb51c9afe5"
+  },
+  "13": {
+   "title": "USGS 1/3 Arc Second n44w111 20250122",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n44w111/USGS_13_n44w111.tif",
+   "sha256": "4b2b5a46a724e8b0f1324d0b74089be62ec09e4e0791ff0f52cd43829579b12f"
+  }
+ },
+ "grids": [
+  {
+   "name": "near",
+   "tile": "USGS 1/3 Arc Second n44w111 20250122",
+   "box": [
+    -110.652,
+    43.738,
+    -110.606,
+    43.772
+   ],
+   "block": 1,
+   "reduced": "as it is",
+   "west": -110.6520370374998,
+   "north": 43.77203703752501,
+   "dlon": 9.259259269220167e-05,
+   "dlat": -9.25925927753796e-05,
+   "cols": 497,
+   "rows": 367,
+   "offset": 0,
+   "length": 31567,
+   "lowest": 2008,
+   "highest": 2129
+  },
+  {
+   "name": "crest",
+   "tile": "USGS 1/3 Arc Second n44w111 20250122",
+   "box": [
+    -110.89,
+    43.62,
+    -110.75,
+    43.81
+   ],
+   "block": 2,
+   "reduced": "highest",
+   "west": -110.89000000071874,
+   "north": 43.810000000562916,
+   "dlon": 0.00018518518538440334,
+   "dlat": -0.0001851851855507592,
+   "cols": 756,
+   "rows": 1026,
+   "offset": 31567,
+   "length": 423449,
+   "lowest": 1939,
+   "highest": 4195
+  },
+  {
+   "name": "valley",
+   "tile": "USGS 1 Arc Second n44w111 20250122",
+   "box": [
+    -110.76,
+    43.69,
+    -110.56,
+    43.82
+   ],
+   "block": 1,
+   "reduced": "as it is",
+   "west": -110.7600000003078,
+   "north": 43.82000000024841,
+   "dlon": 0.000277777777786999,
+   "dlat": -0.00027777777803599587,
+   "cols": 720,
+   "rows": 468,
+   "offset": 455016,
+   "length": 109773,
+   "lowest": 1981,
+   "highest": 3166
+  }
+ ],
+ "sha256": "658a83d46cba9b9c768d44a5453ff7cde185e6ebd6cdc30302341ac0d800a187"
+}
