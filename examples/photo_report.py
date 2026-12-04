@@ -97,8 +97,10 @@ def flyer_difference(a, b):
 def flyer(files, scene):
     m = module('flyer', 'measure')
     photo, svg, blend = [m.measure(p) for p in files]
-    limits = dict(max_tip_px=65., rms_edge_px=4., max_mid_band_width_px=10., max_upright_px=3., horizon_centre_px=1.)
-    cross = dict(max_tip_px=3., rms_edge_px=1.6, max_mid_band_width_px=2., max_upright_px=1.5, horizon_centre_px=1.)
+    # Regression bounds for the measured cloth proxy, not historical accuracy
+    # criteria. The tip is where a raster band first reaches four pixels thick.
+    limits = dict(max_tip_px=18., rms_edge_px=3., max_mid_band_width_px=2., max_upright_px=3., horizon_centre_px=1.)
+    cross = dict(max_tip_px=4., rms_edge_px=1.6, max_mid_band_width_px=2., max_upright_px=1.5, horizon_centre_px=1.)
     rows = dict(photo_vs_svg=flyer_difference(photo, svg), photo_vs_blender=flyer_difference(photo, blend),
                 svg_vs_blender=flyer_difference(svg, blend))
     ok = all(row['upright_positions'] == 12 and all(row[k] <= lim for k,lim in
